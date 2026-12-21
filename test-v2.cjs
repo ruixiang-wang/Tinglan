@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),path=require('path'),assert=require('assert'),fs=require('fs');
 (async()=>{
- const b=await chromium.launch({channel:'chrome',headless:true});let errors=[];
+ const b=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'}),headless:true});let errors=[];
  try{
   const p=await b.newPage({viewport:{width:1366,height:820}});p.setDefaultTimeout(6500);p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});p.on('dialog',d=>d.accept());
   const click=s=>p.locator(s).first().click(),ev=s=>p.evaluate(s),wait=ms=>p.waitForTimeout(ms),go=()=>p.waitForFunction('typeof lyrics!=="undefined" && A.readyState>=1 && document.querySelector("#title").textContent.length>0');
@@ -12,15 +12,15 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
   await click('#cc');await click('#play');await p.waitForFunction('A.currentTime>0');await ev('A.currentTime=48.4');await shot('Tinglan-V2');await click('#play');
   await click('#add');assert(await ev('$("text")===null && !$("source").children.length'));await shot('Import-V2');
   console.log('initial height',await ev('[$("modal").scrollHeight,$("modal").clientHeight]'));
-  await p.setInputFiles('#file',path.resolve('media/song.mp3'));await p.waitForFunction('$("trackName").value.length>0');
+  await p.setInputFiles('#file',path.resolve('media/meguru-kisetsu/めぐる季節.mp3'));await p.waitForFunction('$("trackName").value.length>0');
   console.log('tags',await ev('[$("trackName").value,$("singer").value]'));assert.equal(await ev('$("trackName").value'),'めぐる季節');
   await p.setInputFiles('#artInput',path.resolve('harbor.jpg'));await p.waitForSelector('#shift');await ev('$("shift").value=72;$("shift").oninput()');
-  await p.fill('#trackName','导入测试');await click('#modes button:nth-child(2)');await p.setInputFiles('#lyfile',path.resolve('media/lyrics.json'));
+  await p.fill('#trackName','导入测试');await click('#modes button:nth-child(2)');await p.setInputFiles('#lyfile',path.resolve('media/meguru-kisetsu/lyrics.json'));
   await p.waitForSelector('.attachment');assert(await ev('!$("text")'));await shot('paired');
   await click('#actions .primary');await p.waitForFunction('track.title=="导入测试"&&!A.paused');await click('#play');
   await click('#fav');await click('#toList');await click('.choice');await p.fill('#name','海岸');await click('#panel .primary');
   await click('#edit');await click('#modes button:last-child');await p.fill('#text','[00:00.000]第一行\n[00:05.000]第二行');await click('summary');await p.fill('#offset','200');await click('#actions .primary');
-  await p.reload();await go();assert(await ev('track.offset===200&&lyrics.length===2&&tracks.length===2&&prefs.favs.length===1&&prefs.lists.length===1'));
+  await p.reload();await go();assert(await ev('track.offset===200&&lyrics.length===2&&tracks.length===assets.local.length+2&&prefs.favs.length===1&&prefs.lists.length===1'));
   assert(await ev('track.cover?.startsWith("data:image/webp") && $("cover").src===track.cover'));
   await p.waitForFunction('$("cover").naturalWidth===1086&&$("cover").naturalHeight===1086');
   await click('#picture');await p.setInputFiles('#artInput',path.resolve('oldcover.jpg'));await p.waitForFunction('$("artHint").textContent.includes("px")');await click('#actions .primary');await p.waitForFunction('!$("modal").open');
@@ -35,11 +35,11 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
   await click('#library');await click('#stars');assert.equal(await p.locator('.row').count(),1);await click('#now');
   await p.setViewportSize({width:900,height:660});await click('#add');await shot('compact');await click('#close');
   await p.setViewportSize({width:390,height:844});await click('#add');await click('#modes button:last-child');await shot('mobile-import');await click('#close');
-  await p.goto(require('url').pathToFileURL(path.resolve('dist/Tinglan-V2.html')).href);await go();assert(await ev('!host&&$("cc")===null'));await shot('mobile');
-  await click('#add');await p.setInputFiles('#file',path.resolve('media/song.mp3'));await p.waitForFunction('$("trackName").value.length>0');await click('#actions .primary');await p.waitForFunction('tracks.length==2');assert(await ev('lyrics.length===0'));await click('#play');
+  await p.goto(process.env.TINGLAN_TEST_URL||require('url').pathToFileURL(path.resolve('dist/Tinglan-V2.html')).href);await go();assert(await ev('!host&&$("cc")===null'));await shot('mobile');
+  await click('#add');await p.setInputFiles('#file',path.resolve('media/meguru-kisetsu/めぐる季節.mp3'));await p.waitForFunction('$("trackName").value.length>0');await click('#actions .primary');await p.waitForFunction('tracks.length==assets.local.length+2');assert(await ev('lyrics.length===0'));await click('#play');
   await click('#edit');await click('#modes button:last-child');await p.fill('#text','第一行\n第二行');await click('#actions .primary');await p.waitForFunction('!$("modal").open && lyrics.length===2 && !!lyrics[0].approx');
   await p.evaluate(()=>{const transfer=new DataTransfer();transfer.items.add(new File([new Blob([Uint8Array.from(atob(assets.mp3.split(',')[1]),c=>c.charCodeAt(0))])],'test.mp3',{type:'audio/mpeg'}));transfer.items.add(new File(['[00:01.00]同步测试'],'test.lrc'));transfer.items.add(new File([Uint8Array.from(atob(assets.pics[1].split(',')[1]),c=>c.charCodeAt(0))],'cover.jpg',{type:'image/jpeg'}));window.dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,cancelable:true}))});
-  await p.waitForSelector('.attachment');await click('#actions .primary');await p.waitForFunction('tracks.length===3 && lyrics.length===1 && lyrics[0].text==="同步测试"');
+  await p.waitForSelector('.attachment');await click('#actions .primary');await p.waitForFunction('tracks.length===assets.local.length+3 && lyrics.length===1 && lyrics[0].text==="同步测试"');
   assert(await ev('track.cover?.startsWith("data:image/webp")'));assert.deepEqual(errors,[]);console.log('PASS including 3-file drop, crop, change, removal, reload')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -62,7 +62,15 @@ def main():
     p.add_argument('--end',type=float)
     p.add_argument('--out',type=Path,default=Path('result'))
     p.add_argument('--score',type=Path)
+    p.add_argument('--title', help='Song title and output MP3 basename (default: input stem)')
+    p.add_argument('--artist', default='')
+    p.add_argument('--album', default='')
+    p.add_argument('--gain-db', type=float, default=0, help='Optional fixed gain in dB')
     a=p.parse_args()
+    title=a.title or a.audio.stem
+    if not title.strip() or any(c in title for c in '/\\') or not math.isfinite(a.gain_db):
+        p.error('请检查曲名和增益')
+    filename=title+'.mp3'
     def run(*args):
         return subprocess.check_output([a.ffmpeg,'-nostdin','-v','error',*args])
     with tempfile.TemporaryDirectory() as tmp:
@@ -83,21 +91,29 @@ def main():
         lines=readscore(a.score,start,length) if a.score else []
         folder=a.out
         folder.mkdir(exist_ok=True,parents=True)
-        names=['song.mp3','wave.json','lyrics.json','timing.csv','line.lrc','karaoke.lrc','bilingual.srt']
+        names=[filename,'track.json','score.txt','wave.json','lyrics.json','timing.csv','line.lrc','karaoke.lrc','bilingual.srt']
         if any((folder/n).exists() for n in names):raise FileExistsError('请换一个输出目录，以保留已有成品')
         l,r=round(start*44.1),round(end*44.1)
         filt=f'atrim=start_sample={l}:end_sample={r},asetpts=PTS-STARTPTS,afade=t=in:ns=220,afade=t=out:ss={max(0,r-l-2646)}:ns=2646'
-        target=Path(tmp)/'song.mp3'
-        run('-f','f32le','-ar','44100','-ac','2','-i',path,'-i',a.audio,'-map','0:a','-map_metadata','1','-af',filt,'-c:a','libmp3lame','-b:a','320k','-write_xing','1',target)
+        if a.gain_db:
+            filt+=f',volume={a.gain_db}dB'
+        tags=['-metadata','title='+title]
+        for key,value in [('artist',a.artist),('album',a.album)]:
+            if value:tags.extend(['-metadata',key+'='+value])
+        target=Path(tmp)/filename
+        run('-f','f32le','-ar','44100','-ac','2','-i',path,'-i',a.audio,'-map','0:a','-map_metadata','1',*tags,'-af',filt,'-c:a','libmp3lame','-b:a','320k','-write_xing','1',target)
         check=run('-i',target,'-f','s16le','-ac','2','-ar','44100','-')
         if len(check)!=4*(r-l):raise ValueError('导出后采样数异常，请检查 FFmpeg 版本')
         print(f'Decoded {len(check)//4} frames, {len(check)/176400:.6f} s')
-        shutil.copyfile(target,folder/'song.mp3')
+        shutil.copyfile(target,folder/filename)
+        metadata=dict(title=title, artist=a.artist, album=a.album, duration=length/1000)
+        (folder/'track.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf8')
+        if a.score:shutil.copyfile(a.score,folder/'score.txt')
         peak=[]
         for i in range(720):
             s=l+(r-l)*i//720
             e=l+(r-l)*(i+1)//720
-            peak.append(round(db(data[2*s:e*2:8]),2))
+            peak.append(round(db(data[2*s:e*2:8])+a.gain_db,2))
         (folder/'wave.json').write_text(json.dumps(peak))
         if lines:export(lines,folder)
 if __name__=='__main__':main()

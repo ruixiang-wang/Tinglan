@@ -85,13 +85,15 @@ class MainWindow : Form {
    var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Home,"WebData"));
    await browser.EnsureCoreWebView2Async(env);
    var core=browser.CoreWebView2;
+   var music=Path.GetFullPath(Path.Combine(Application.StartupPath,"..","media","local"));
+   if(Directory.Exists(music))core.SetVirtualHostNameToFolderMapping("music.tinglan.invalid",music,CoreWebView2HostResourceAccessKind.DenyCors);
    core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.AreDevToolsEnabled=false;core.Settings.IsStatusBarEnabled=false;
    core.Settings.IsWebMessageEnabled=true;
    core.NewWindowRequested+=(s,e)=>e.Handled=true;
    core.NavigationStarting+=(s,e)=>{if(e.Uri!=Origin)e.Cancel=true;};
    core.AddWebResourceRequestedFilter(Origin+"*",CoreWebView2WebResourceContext.All);
    core.WebResourceRequested+=(s,e)=>{
-    if(e.Request.Uri==Origin)e.Response=env.CreateWebResourceResponse(new MemoryStream(Program.Bytes("player.html")),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+    if(e.Request.Uri==Origin)e.Response=env.CreateWebResourceResponse(new MemoryStream(Program.Bytes("player.html")),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; media-src data: blob: https://music.tinglan.invalid; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
     else e.Response=env.CreateWebResourceResponse(new MemoryStream(),404,"Not Found","");
    };
    core.DocumentTitleChanged+=delegate{Text=core.DocumentTitle;};

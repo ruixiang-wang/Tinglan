@@ -7,11 +7,41 @@ Windows 本地音乐播放器与离线网页。支持逐字字幕、假名、翻
 | 在 Windows 构建并启动 | 运行 `python build_v2.py`，打开 `dist\Tinglan.exe`。见 [Windows 说明](Windows说明.md) |
 | 仅构建网页 | 运行 `python build_v2.py --html`，打开 `dist/Tinglan-V2.html` |
 | 交给下一位 AI 处理音乐 | [音频与同步字幕制作规范](AI-AUDIO-SPEC.md) |
-| 校验内置示例 | `python validate_media.py media --core --score score.txt --start 1.020 --end 203.900` |
+| 校验内置示例 | `python validate_media.py media/meguru-kisetsu --core --score media/meguru-kisetsu/score.txt --start 1.020 --end 203.900` |
 
 桌面歌词默认使用透明描边。主窗口调色板可更换桌面歌词皮肤与字号。悬浮窗只在鼠标移入后显示右上角的「×」。点击「×」不影响音乐播放。
 
-此私有仓库含个人示例音乐、配套标注和构建资源。公开分发前请替换示例媒体和歌词并检查提交历史。生成的安装文件、缓存、用户数据库与分离模型不受版本控制。
+## 把本地音乐放进听澜
+
+GitHub 只保留井上あずみ《めぐる季節》（循环的四季）作为示例。个人曲库放在 `media/local/`。构建程序扫描该目录及子目录，播放时按需读取原文件，不会上传歌曲。
+
+1. 下载并解压项目。把歌曲文件夹放进 `media/local/`。收到包含 `media` 的歌曲包时，直接解压到含 `build_v2.py` 的项目根目录，合并同名目录。
+2. Windows 装好 Python 3.10+、.NET Framework 4.8 和 Edge WebView2 后，双击根目录的 `Tinglan.cmd`。它会更新曲库并打开播放器。只用网页可运行 `python build_v2.py --html`，再用 Chrome 或 Edge 打开 `dist/Tinglan-V2.html`。
+3. 点击「音乐库 → 全部音乐」。控制台会显示内置和本地曲目数量。新增、移动、改名或移除文件后，先关闭播放器，重复第 2 步。文件不变时，直接打开 `dist` 下的 EXE 或 HTML 即可。
+
+```text
+Tinglan/
+├── build_v2.py
+├── Tinglan.cmd
+├── media/
+│   ├── meguru-kisetsu/       # 仓库内置示例，含 めぐる季節.mp3
+│   └── local/                # 本地曲库
+│       ├── 我的单曲/
+│       │   ├── 曲名.mp3
+│       │   ├── track.json    # 可选，歌名、歌手、专辑、时长
+│       │   ├── lyrics.json   # 可选，逐字、假名、译文
+│       │   └── wave.json     # 可选，波形
+│       └── 我的专辑/
+│           ├── 第一首.m4a
+│           ├── 第一首.lrc
+│           └── 第二首.flac
+└── dist/                     # 本机构建结果
+```
+
+- 可以只放音频。支持扫描 MP3、M4A、AAC、FLAC、WAV、OGG、OGA、Opus、WebM 和 WebA，能否播放取决于浏览器解码器。没有资料时以文件名为歌名，首次加载后显示时长。
+- 同名字幕优先，按 JSON、LRC、SRT、VTT 的顺序选择，使用 UTF-8。一个目录只有一首歌时，也会识别 `lyrics.json`、`karaoke.lrc`、`line.lrc`、`bilingual.srt`，以及 `wave.json` 和 `track.json`。资料示例为 `{"title":"曲名","artist":"歌手","album":"专辑","duration":180.5}`，时长用秒。
+- 本地歌曲以相对路径识别。移动或改名会影响收藏和歌单。播放器中的编辑保存在当前设备，不会覆盖磁盘上的歌曲包。已有编辑优先于重新构建的字幕。
+- 请保留 `dist` 和 `media` 的相对位置。Git 忽略本地歌曲和配套文件，源码压缩包也只收录示例。个人版 HTML 和 EXE 含本地文件名和歌词，勿公开上传。仅构建示例可追加 `--demo-only`。示例媒体和歌词的权利归原权利人所有。
 
 ## 录音裁剪与逐字字幕工作流
 
@@ -19,7 +49,7 @@ Windows 本地音乐播放器与离线网页。支持逐字字幕、假名、翻
 
 ## 先听成品
 
-双击 `dist/Tinglan-V2.html`，用桌面 Chrome 或 Edge 打开，点击播放键。文件内含音频、两幅原创插画、字幕和波形，可离线使用。点封面切换插画。点歌词跳到该行，滚轮或上下滑动可以预览其他行，停下约 3 秒后会返回当前进度。
+双击 `dist/Tinglan-V2.html`，用桌面 Chrome 或 Edge 打开，点击播放键。文件内含示例音频、两幅原创插画、字幕和波形，可离线使用。点封面切换插画。点歌词跳到该行，滚轮或上下滑动可以预览其他行，停下约 3 秒后会返回当前进度。
 
 - **播放**　空格切换播放，左右方向键快退或快进 5 秒。点击循环图标可在列表循环、单曲循环和顺序播放间切换。随机播放可单独开启。点击倍速可循环切换 0.5 至 2 倍速。
 - **音乐库**　点右上角「导入音乐」或手机布局的加号，选音频，按需填写歌名、歌手和歌词。爱心用于收藏，带加号的列表图标用于创建歌单或加入已有歌单。再次点已加入的歌单可移除这首歌。
@@ -65,7 +95,7 @@ ffmpeg -n -sseof -5 -i "$audio" -vn tail.wav
 python .\prepare.py "$audio" --start 1.020 --end 203.900 --out .\listen
 ```
 
-在 `listen` 中试听 `song.mp3`。参数 `--end` 是原录音的绝对结束时间。脚本拒绝覆盖已有结果，重试时请换输出目录。若只需要裁剪，到这里就完成了。
+在 `listen` 中试听输出的 MP3（默认沿用输入文件的主名）。参数 `--end` 是原录音的绝对结束时间。脚本拒绝覆盖已有结果，重试时请换输出目录。若只需要裁剪，到这里就完成了。
 
 ## 三、听清每一个字
 
@@ -94,7 +124,7 @@ ffmpeg -n -ss 11 -t 5 -i vocal.wav -af "atempo=0.75" slow.wav
 
 ## 四、建立逐字时间表
 
-复制 `score.txt`，用 UTF-8 文本编辑器填写，每行四栏，以竖线分隔。日文原句中的空格仅用于排版。第二栏按每个可见字分组，组内写这个字唱出的所有假名。第三栏填写原曲时间，每单位 0.01 秒，依次为每个假名的开始时间，最后多写一个整句结束时间。第四栏是中文译文，可留空但保留竖线。
+复制 `media/meguru-kisetsu/score.txt` 至工作目录，用 UTF-8 文本编辑器填写，每行四栏，以竖线分隔。日文原句中的空格仅用于排版。第二栏按每个可见字分组，组内写这个字唱出的所有假名。第三栏填写原曲时间，每单位 0.01 秒，依次为每个假名的开始时间，最后多写一个整句结束时间。第四栏是中文译文，可留空但保留竖线。
 
 ```text
 薄紅　花景色|うす べに はな げ しき|1150 1160 1265 1293 1376 1409 1462 1475 1520 1562|一片淡红的花景
@@ -111,13 +141,15 @@ ffmpeg -n -ss 11 -t 5 -i vocal.wav -af "atempo=0.75" slow.wav
 下面的参数可复现本例。听另一首歌时，要替换原音、起止点和标注文件。
 
 ```powershell
-python .\prepare.py "$audio" --start 1.020 --end 203.900 --score .\score.txt --out .\result
-ffmpeg -hide_banner -i .\result\song.mp3 -af volumedetect -f null -
+python .\prepare.py "$audio" --start 1.020 --end 203.900 --title "めぐる季節" --artist "井上あずみ" --score .\score.txt --out .\result
+ffmpeg -hide_banner -i .\result\めぐる季節.mp3 -af volumedetect -f null -
 ```
 
 | 生成文件 | 用法 |
 | --- | --- |
-| song.mp3 | 独立音频，可与任意一种配套字幕一起导入 |
+| めぐる季節.mp3 | 独立音频，可与任意一种配套字幕一起导入 |
+| track.json | 曲名、歌手、专辑和成品时长，可用 `--title`、`--artist`、`--album` 指定资料 |
+| score.txt | 传入母稿时保留一份副本，时间以原录音为准 |
 | lyrics.json | 完整的毫秒时间轴，含行、字、假名和中文译文，听澜优先使用 |
 | timing.csv | Excel 可查看的逐音表。每行一个假名，时间单位为秒 |
 | karaoke.lrc | 增强 LRC，方括号标行起点，尖括号标字起点与行尾 |
@@ -125,7 +157,7 @@ ffmpeg -hide_banner -i .\result\song.mp3 -af volumedetect -f null -
 | bilingual.srt | 逐句日中字幕，适合视频编辑器 |
 | wave.json | 720 个波形展示采样值，不参与字幕定时 |
 
-外部播放器需要同名字幕时，把选用的 LRC 复制为 `song.lrc`，与 `song.mp3` 放在一起。若尖括号显示成了文字，改用逐行版。听澜里导入 JSON 可保留所有假名和译文。
+外部播放器需要同名字幕时，把选用的 LRC 复制为 `めぐる季節.lrc`，与 `めぐる季節.mp3` 放在一起。若尖括号显示成了文字，改用逐行版。听澜里导入 JSON 可保留所有假名和译文。
 
 ## 六、复核与交接
 
@@ -134,9 +166,6 @@ ffmpeg -hide_banner -i .\result\song.mp3 -af volumedetect -f null -
 - 若全曲偏差相近，调播放器里的毫秒偏移。若偏差逐渐变大，先核对录音版本和速度。若仅一处异常，修改那一行后重新生成。
 - 两个版本之间的时间戳不可直接混用。保存原录音、标注表、脚本和导出文件即可继续编辑。
 
-### 重建网页
+### 重建网页与测试
 
-在项目目录执行 `python build_v2.py --html`，会用 `media` 里的音频、波形和字幕生成 `dist/Tinglan-V2.html`。页面控制逻辑在 `player.js`，逐字渲染在 `lyrics.js`，文件导入与编辑在 `studio.js`。更换内置曲目时还要更新 `player.js` 中的歌名、歌手、专辑、时长和标识，并替换封面。只想听自己的歌，直接在页面导入即可。
-
-单文件网页与完整源码包内都含这份歌曲。若要将播放器源码公开分享，请先移除个人音频和配套歌词，换成可分享的素材。
-
+运行 `python build_v2.py --html`。曲库扫描逻辑在 `library.py`，播放在 `player.js`，逐字渲染在 `lyrics.js`，文件导入与编辑在 `studio.js`。运行 `python -m unittest test_library` 校验目录扫描。安装 Playwright 和 Chrome 后，可创建截图目录 `work` 并运行 `node test-v2.cjs work` 检查播放、导入、歌词、收藏和封面编辑。

@@ -262,7 +262,7 @@ function studio(t,files){
     t.cover=cover;t.raw=raw;t.offset=offset;await persist(t)
    }
    else{
-    const data={id:t?.id||crypto.randomUUID(),title:$('trackName').value.trim()||'未命名',artist:$('singer').value.trim()||'本地音乐',blob:t?.blob||audioFile,duration,raw,offset,cover};
+    const data={id:t?.id||crypto.randomUUID(),title:$('trackName').value.trim()||'未命名',artist:$('singer').value.trim()||'本地音乐',...(local.has(t?.id)?{}:{blob:t?.blob||audioFile,duration}),raw,offset,cover};
     await persist(data);if(t)Object.assign(t,data);else{tracks.push(data);select(data.id,true,ids());page(false)}
    }
    if(t===track){$('title').textContent=t.title;$('artist').textContent=t.artist;document.title=t.title+' · 听澜';artwork();mount()}
@@ -283,13 +283,32 @@ function stampHere(input,error){
  const value='['+clock(now/1000)+'.'+String(now%1000).padStart(3,'0')+']'+row;
  input.setRangeText(value,start,end,'end');let pos=Math.min(input.value.length,start+value.length+1);input.setSelectionRange(pos,pos);input.focus();error('')
 }
-function editor(t){studio(t)}
+async function editor(t){
+ if(local.has(t.id)&&!t.duration){
+  try{t.duration=await new Promise((resolve,reject)=>{
+   const a=new Audio();
+   a.onloadedmetadata=()=>resolve(a.duration);
+   a.onerror=reject;
+   a.src=localURL(t)
+  })}catch{return toast('无法读取本地音频，请检查路径和格式')}
+ }
+ studio(t)
+}
 $('add').onclick=()=>studio();
 window.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
 window.addEventListener('drop',e=>{e.preventDefault();if(!$('modal').open&&e.dataTransfer.files.length)studio(null,e.dataTransfer.files)});
 async function init(){
  controls();let last=prefs.last;
- try{await openDB();let loaded=await storeSong('getAll',undefined);for(const item of loaded){if(item.id==='_art_demo')demo.cover=item.cover;else tracks.push(item)}}catch{toast('本地数据库不可用，导入功能需要允许浏览器存储')}
+ try{
+  await openDB();
+  for(const item of await storeSong('getAll')){
+   if(item.id==='_art_demo')demo.cover=item.cover;
+   else if(item.id.startsWith('local:')){
+    const song=local.get(item.id);
+    if(song)Object.assign(song,item)
+   }else tracks.push(item)
+  }
+ }catch{toast('本地数据库不可用，导入功能需要允许浏览器存储')}
  select(find(last)?.id||'demo',false,ids());page(false)
 }
 init();

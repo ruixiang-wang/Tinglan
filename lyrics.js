@@ -45,7 +45,7 @@ function parse(raw,duration){
 let lyrics=[],index=-1,preview=-1,focus=-1,parts=[],resetTimer,allNodes=new Map();
 function mount(){
  clearTimeout(resetTimer);index=focus=preview=-1;parts=[];allNodes.clear();$('lines').replaceChildren();
- try{lyrics=parse(track.raw,track.duration)}catch(e){lyrics=[];toast(e.message)}
+ try{lyrics=track.duration?parse(track.raw,track.duration):[]}catch(e){lyrics=[];toast(e.message)}
  if(!lyrics.length){let b=btn('添加歌词','plus',()=>editor(track),'pill',true);b.style.cssText='position:absolute;top:45%;left:50%;translate:-50% 0';$('lines').append(b)}
  $('kana').hidden=!lyrics.some(l=>l.words?.some(w=>w.kana?.length));$('trans').hidden=!lyrics.some(l=>l.zh);
  styleLyrics();render(true);packet()
@@ -57,6 +57,8 @@ function styleLyrics(){
 for(let k of ['space','kana','trans'])$(k).onclick=()=>{prefs[k]=!prefs[k];styleLyrics();save();render(true)};
 function makeLine(i){
  const l=lyrics[i],b=el('button','lyric'),jp=el('span','jp',l.text);b.append(jp);b.lang='ja';
+ // Keep longer CJK lines clear of the adjacent lyrics, including on narrow screens.
+ jp.style.setProperty('--chars',Math.max(1,Array.from(l.text).length));
  b.title=clock(l.start/1000)+' · 点击跳转';b.setAttribute('aria-label',l.text);
  if(l.zh)b.append(el('span','zh',l.zh));
  b.onclick=()=>{if(swiped)return;preview=-1;A.currentTime=Math.max(0,(l.start-(track.offset||0))/1000);render(true);play()};
@@ -68,6 +70,10 @@ function highlight(jp,l){
  for(let w of l.words){
   const j=l.text.indexOf(w.text.trim(),pos);if(j>pos)jp.append(l.text.slice(pos,j));pos=(j<0?pos:j)+w.text.trim().length;
   let g=el('span','glyph'),kana=el('small'),c=el('b','',w.text.trim());c.dataset.ch=c.textContent;
+  if(/^[a-z']$/i.test(w.text)){
+   g.classList.add('latin');
+   if(w.kana?.length===1&&w.kana[0].text===w.text)kana.style.visibility='hidden'
+  }
   for(let n of w.kana||[])kana.append(el('em','',n.text));
   if(l.words.some(v=>v.kana?.length))g.append(kana);g.append(c);jp.append(g);parts.push({w,g,kana,c})
  }

@@ -10,7 +10,9 @@ def require(condition, message):
 def verify(folder, ffmpeg='ffmpeg', score=None, start=None, end=None, core=False):
     def read(f):
         return (folder/f).read_text(encoding='utf-8-sig')
-    probe=subprocess.run([ffmpeg,'-hide_banner','-nostdin','-i',str(folder/'song.mp3'),'-map','0:a:0','-f','s16le','-'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+    audio=[f for f in folder.iterdir() if f.is_file() and f.suffix.lower()=='.mp3']
+    require(len(audio)==1,'Expected one MP3 per song folder')
+    probe=subprocess.run([ffmpeg,'-hide_banner','-nostdin','-i',str(audio[0]),'-map','0:a:0','-f','s16le','-'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
     info=probe.stderr.decode('utf8','replace')
     fmt=next((s for s in info.splitlines() if 'Audio:' in s),'')
     require(all(x in fmt for x in ['mp3','44100 Hz','stereo','320 kb/s']), 'Expected MP3, 44100 Hz, stereo, 320 kb/s: '+fmt)
@@ -79,7 +81,7 @@ if __name__=='__main__':
     p.add_argument('--start',type=float)
     p.add_argument('--end',type=float)
     p.add_argument('--ffmpeg',default='ffmpeg')
-    p.add_argument('--core',action='store_true',help='Only check song.mp3, lyrics.json and wave.json')
+    p.add_argument('--core',action='store_true',help='Only check MP3, lyrics.json and wave.json')
     a=p.parse_args()
     try:
         verify(a.folder,a.ffmpeg,a.score,None if a.start is None else round(a.start*1000),None if a.end is None else round(a.end*1000),a.core)

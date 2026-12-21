@@ -30,6 +30,10 @@ __pycache__/
 *.mp4
 .DS_Store
 Thumbs.db
-# Explicitly tracked built-in assets for the private build
-!media/song.mp3
-
+# Local libraries (including lyrics, artwork and manifests) stay private.
+/media/*
+!/media/meguru-kisetsu/
+!/media/meguru-kisetsu/めぐる季節.mp3
+!/media/local/
+/media/local/**
+!/media/local/.gitkeep

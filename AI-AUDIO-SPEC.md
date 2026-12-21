@@ -8,11 +8,13 @@
 
 | 交付级别 | 必交内容 | 适用情形 |
 | --- | --- | --- |
-| 纯音乐 | `song.mp3`、`wave.json`、处理记录 | 无可辨识主唱。可以标记乐段，但不可编造人声歌词 |
+| 纯音乐 | `曲名.mp3`、`wave.json`、处理记录 | 无可辨识主唱。可以标记乐段，但不可编造人声歌词 |
 | 逐行 | 上述文件及 `line.lrc` 或 `bilingual.srt` | 只能确认每句起止时刻时。标明逐行，不宣称逐字同步 |
 | 日语逐字 | 上述音频、波形、`score.txt`、`lyrics.json`、`karaoke.lrc`、`line.lrc`、`bilingual.srt`、`timing.csv`、处理记录 | 默认完整交付。主唱逐字高亮，汉字上方分时显示假名，可附中文译文 |
 
-**播放时只需要一份音频和一种字幕。** 听澜首选 `song.mp3` 搭配 `lyrics.json`，可一起拖进播放器。其他字幕用于兼容与核查。编译内置曲目还需要 `wave.json`。不要把原录音和剪后字幕混配。
+**播放时只需要一份音频和一种字幕。** 听澜首选 `曲名.mp3` 搭配 `lyrics.json`，可一起拖进播放器。其他字幕用于兼容与核查。编译内置曲目还需要 `wave.json`。不要把原录音和剪后字幕混配。
+
+每首歌放在 `media/local/` 下独立目录。下文的「曲名」为占位名，输出默认沿用输入文件主名。使用 `--title` 改名，`--artist` 和 `--album` 填写资料。脚本还输出 `track.json` 和传入的母稿副本。必要时可用 `--gain-db -2` 整体降低 2 dB 避免峰值溢出，请记录实际增益并复测。更新曲库见 [README](README.md)。
 
 ## 2. 文件格式
 
@@ -21,7 +23,7 @@
 | 原始音频 | 首选未重复压缩的 WAV、FLAC 或原始 MP3，也接受本机 FFmpeg 能解码的 M4A、AAC、OGG 等。多音轨先核对目标音轨 | 原录音零点 |
 | 人声参考轨 | 可选，44,100 Hz、单声道、32 位浮点 WAV。分离时不裁剪、不变速、不删停顿 | 原录音零点 |
 | `score.txt` | UTF-8，日语逐字标注母稿，每行四栏 | 原录音，整数百分之一秒 |
-| `song.mp3` | MPEG Layer III、44,100 Hz、双声道、320 kbps CBR，带 Xing/Info 时长信息 | 裁剪后零点 |
+| `曲名.mp3` | MPEG Layer III、44,100 Hz、双声道、320 kbps CBR，带 Xing/Info 时长信息 | 裁剪后零点 |
 | `lyrics.json` | UTF-8 标准 JSON，顶层 `unit` 为 `ms`，`lines` 按开始时间升序 | 裁剪后，整数毫秒 |
 | `line.lrc` / `karaoke.lrc` | UTF-8，逐行版使用方括号，增强版另用尖括号标字；本项目输出三位小数 | 裁剪后，分和秒 |
 | `bilingual.srt` | UTF-8，序号从 1 起，时间行用英文逗号分隔毫秒，原文在上，译文在下，段间空行 | 裁剪后，时分秒和毫秒 |
@@ -43,7 +45,7 @@
 | 裁切与保存 | 非正方形图片按短边等比裁成正方形。默认居中，横图可左右移动，竖图可上下移动。以导入预览为准。播放器保存最长 1200 像素的正方形副本，优先 WebP，不放大小图，不修改原图 |
 | 核验 | 检查大封面、音乐库小图、切歌与重新启动后是否为同一首歌。确认没有拉伸、倒置、主体被切掉、透明图文字看不清等情况 |
 
-推荐交接目录为每首歌单独建立一个文件夹，包含 `song.mp3`、`lyrics.json` 和 `cover.jpg` 等文件。可将音频、字幕、图片三个文件一起拖到听澜 2.1 中。图片与歌词各自独立可选。未选图片时，导入器会尝试提取部分 MP3 的内嵌封面；需要确保图片匹配时请显式提供图片文件。
+推荐交接目录为每首歌单独建立一个文件夹，包含 `曲名.mp3`、`lyrics.json` 和 `cover.jpg` 等文件。可将音频、字幕、图片三个文件一起拖到听澜 2.1 中。图片与歌词各自独立可选。未选图片时，导入器会尝试提取部分 MP3 的内嵌封面；需要确保图片匹配时请显式提供图片文件。
 
 ## 3. 先测量，再决定裁剪位置
 
@@ -121,9 +123,9 @@ $start = 1.020
 $end = 203.900
 $score = ".\score.txt"
 $out = ".\result-01"
-python .\prepare.py "$audio" --ffmpeg "$ff" --start $start --end $end --score "$score" --out "$out"
+python .\prepare.py "$audio" --ffmpeg "$ff" --start $start --end $end --score "$score" --title "曲名" --out "$out"
 python .\validate_media.py "$out" --ffmpeg "$ff" --start $start --end $end --score "$score"
-& $ff -hide_banner -i "$out\song.mp3" -af volumedetect -f null -
+& $ff -hide_banner -i "$out\曲名.mp3" -af volumedetect -f null -
 ```
 
 每次选择新输出目录。只裁剪时去掉 `--score` 参数，输出 MP3 和波形，跳过逐字校验。正式交付时把母稿和处理记录一起保存。音频需要修改时从原件重新导出，避免有损格式反复转码。将已裁剪的成品再次当原件会重复裁剪。
@@ -180,10 +182,10 @@ SRT 每段以空行分隔。不要在时间行使用全角标点。
 
 `validate_media.py` 用 FFmpeg 解码 MP3，检查格式、采样数、波形、JSON 层级、起止范围与顺序、字和假名覆盖、LRC、SRT 与 CSV 一致性。传入母稿还能检查原曲到成品的换算。返回码 0 表示结构检查通过。异常时保留错误信息，不把失败包标为完成。
 
-从 GitHub 克隆后，`media` 只含播放器内置的三件文件。可用下面的命令校验这个具体样本，不需要原录音。
+从 GitHub 克隆后，`media/meguru-kisetsu/` 含示例音频、字幕、波形、资料和母稿。可用下面的命令校验这个具体样本，不需要原录音。
 
 ```powershell
-python .\validate_media.py .\media --core --score .\score.txt --start 1.020 --end 203.900
+python .\validate_media.py .\media\meguru-kisetsu --core --score .\media\meguru-kisetsu\score.txt --start 1.020 --end 203.900
 ```
 
 本项目《めぐる季節》井上あずみ版的复核基准为原长 204.480 秒，保留 [1.020, 203.900) 秒，成品 202.880 秒，每声道 8,947,008 个采样，34 行、250 字、309 个假名时间段。首句起点 10.480 秒，第二段起点 112.150 秒，末句 181.820–185.370 秒。其他音源必须独立测量。

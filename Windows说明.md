@@ -2,7 +2,9 @@
 
 **歌曲封面**　导入音乐时可将音频、图片和字幕一起拖入。推荐 1200 × 1200 像素 JPG、PNG 或 WebP。每张上限 10 MiB、4000 万像素。横图和竖图可用滑条调整方形取景。点击「音乐库 → 歌曲右侧 … → 编辑歌曲和歌词」可更换或移除封面。导入的歌曲也可点播放页封面直接编辑。移除后恢复默认图。完整规格见 [AI 制作规范](AI-AUDIO-SPEC.md)。
 
-直接双击 `dist\Tinglan.exe`。收到单独的 EXE 时，直接打开即可。内含井上あずみ《めぐる季節》、逐字字幕、中文译文和两幅插画，可离线播放。适用于 Windows x64，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行环境。此版本为本机构建，程序没有代码签名。
+将个人歌曲放在项目的 `media\local\`，关闭旧播放器并双击 `Tinglan.cmd` 更新曲库（需 Python 3.10+）。初次使用及每次增删歌曲时执行一次即可。详见 [本地曲库说明](README.md#把本地音乐放进听澜)。
+
+平时双击 `dist\Tinglan.exe`。请保留它与项目 `media\local\` 的相对位置。仅使用示例时也可以单独打开 EXE。内含井上あずみ《めぐる季節》、逐字字幕、中文译文和两幅插画，可离线播放。适用于 Windows x64，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行环境。此版本为本机构建，程序没有代码签名。
 
 ## 开始使用
 
@@ -31,7 +33,7 @@ Windows 版的媒体库、设置和 WebView2 缓存保存在当前账户的 `%LO
 | README.md | 原版音频裁剪与校时流程。界面和构建以本说明为准 |
 | build_v2.py | 生成 EXE、独立 HTML 与源码包 |
 
-在项目目录运行 `python build_v2.py`。需要 64 位 Windows、.NET Framework 自带 C# 编译器和 Python 3.10 或以上。图标已包含，仅重新生成图标才需要 Pillow。只生成网页可运行 `python build_v2.py --html`。发布文件位于 `dist`。本地示例音乐和字幕已打包，公开分发前请换成可发布的素材。
+在项目目录运行 `python build_v2.py`。需要 64 位 Windows、.NET Framework 自带 C# 编译器和 Python 3.10 或以上。图标已包含，仅重新生成图标才需要 Pillow。只生成网页可运行 `python build_v2.py --html`。发布文件位于 `dist`。个人版 EXE 和 HTML 含本地曲目信息与字幕，请勿上传。源码包仅含示例歌曲，公开分发前请检查素材授权。
 
 静音自测可运行 `Start-Process .\dist\Tinglan.exe -ArgumentList '--selftest' -Wait`，会短暂显示浮动字幕，在启动目录的 `test-profile\test.txt` 中记录最小化时的同步情况。自测采用独立数据目录。
 
