@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("听澜")]
 [assembly:AssemblyProduct("听澜音乐播放器")]
-[assembly:AssemblyVersion("2.3.0.0")]
+[assembly:AssemblyVersion("2.4.0.0")]
 static class Program {
  public static bool Test;
  public static string Home;
@@ -52,6 +52,7 @@ static class Program {
 public class Word {public string text{get;set;}public double start{get;set;}public double end{get;set;}}
 public class Line : Word {public Word[] words{get;set;}public string zh{get;set;}}
 public class MessageData {
+ public string id{get;set;}
  public int skin{get;set;} public bool shuffle{get;set;} public int mode{get;set;}
  public string type{get;set;} public string title{get;set;} public string artist{get;set;}
  public bool visible{get;set;} public bool trans{get;set;} public bool running{get;set;}
@@ -128,6 +129,13 @@ class MainWindow : Form {
  }
  [DllImport("user32.dll")] static extern bool ReleaseCapture();
  [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr handle,int msg,IntPtr w,IntPtr l);
+ [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr handle);
+ [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr handle,int attribute,ref int value,int size);
+ protected override void OnHandleCreated(EventArgs e){
+  base.OnHandleCreated(e);
+  // DWMWA_BORDER_COLOR = DWMWA_COLOR_NONE. Older Windows versions ignore it.
+  int none=-2;DwmSetWindowAttribute(Handle,34,ref none,4);
+ }
  // Preserve the system sizing frame and snap behavior. WebView2 draws the caption.
  [StructLayout(LayoutKind.Sequential)] struct Rect {public int Left,Top,Right,Bottom;}
  protected override void WndProc(ref Message m){
@@ -139,7 +147,8 @@ class MainWindow : Form {
    var outer=(Rect)Marshal.PtrToStructure(m.LParam,typeof(Rect));
    base.WndProc(ref m);
    var client=(Rect)Marshal.PtrToStructure(m.LParam,typeof(Rect));
-   client.Top=outer.Top+Math.Max(0,client.Left-outer.Left);
+   // A restored window has invisible side borders, but no invisible top inset.
+   client.Top=IsZoomed(Handle)?outer.Top+Math.Max(0,client.Left-outer.Left):outer.Top;
    Marshal.StructureToPtr(client,m.LParam,false);m.Result=IntPtr.Zero;return;
   }
   base.WndProc(ref m);
@@ -153,6 +162,116 @@ class MainWindow : Form {
   if(!full){old=WindowState;before=old==FormWindowState.Normal?Bounds:RestoreBounds;WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.None;Bounds=Screen.FromControl(this).Bounds;}
   else{FormBorderStyle=FormBorderStyle.Sizable;Bounds=before;WindowState=old;}full=!full;WindowStatus();
  }
+ const string MusicHost="music.tinglan.invalid",ArtHost="album.tinglan.invalid";
+ readonly string folderSetting=Path.Combine(Program.Home,"music-folder.txt");
+ string musicRoot,defaultRoot,demoFolder,mappedFolder;
+ MusicLibrary library;
+ FileSystemWatcher musicWatch,artWatch;
+ readonly Timer rescan=new Timer{Interval=650};
+ readonly Timer retry=new Timer{Interval=15000};
+ bool scanning,pending,watchFailed;
+ int generation;
+ void InitFolders(){
+  var bin=new DirectoryInfo(Application.StartupPath);
+  var home=bin.Name.Equals("dist",StringComparison.OrdinalIgnoreCase)&&bin.Parent!=null?bin.Parent.FullName:bin.FullName;
+  defaultRoot=Path.Combine(home,"media","local");
+  demoFolder=Path.Combine(home,"media","meguru-kisetsu");
+  musicRoot=defaultRoot;
+  try{
+   if(!Program.Test&&File.Exists(folderSetting)){
+    var saved=File.ReadAllText(folderSetting);
+    if(Path.IsPathRooted(saved))musicRoot=Path.GetFullPath(saved);
+   }
+  }catch(Exception ex){Program.Result(ex.Message);}
+  // Install mappings before the first WebView2 navigation whenever the folders exist.
+  try{if(Directory.Exists(musicRoot))MapMusic(musicRoot);}
+  catch(ArgumentException ex){Program.Result(ex.Message);}
+  rescan.Tick+=delegate{rescan.Stop();ScanFolder();};
+  retry.Tick+=delegate{ScanFolder();};
+  if(Directory.Exists(demoFolder)){
+   browser.CoreWebView2.SetVirtualHostNameToFolderMapping(ArtHost,demoFolder,CoreWebView2HostResourceAccessKind.DenyCors);
+   artWatch=Watch(demoFolder,false);
+  }
+  FormClosed+=delegate{
+   generation++;rescan.Dispose();retry.Dispose();
+   if(musicWatch!=null)musicWatch.Dispose();
+   if(artWatch!=null)artWatch.Dispose();
+  };
+ }
+ void ScheduleScan(object sender,FileSystemEventArgs e){
+  if(IsDisposed||Disposing)return;
+  rescan.Stop();rescan.Start();
+ }
+ FileSystemWatcher Watch(string path,bool recursive){
+  try{
+   var w=new FileSystemWatcher(path){IncludeSubdirectories=recursive,SynchronizingObject=this,
+    NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.LastWrite|NotifyFilters.Size};
+   w.Created+=ScheduleScan;w.Deleted+=ScheduleScan;w.Changed+=ScheduleScan;w.Renamed+=ScheduleScan;
+   w.Error+=delegate{watchFailed=true;ScheduleScan(null,null);};
+   w.EnableRaisingEvents=true;return w;
+  }catch(Exception ex){Program.Result(ex.Message);return null;}
+ }
+ void MapMusic(string path){
+  if(mappedFolder==path)return;
+  var core=browser.CoreWebView2;
+  if(mappedFolder!=null)core.ClearVirtualHostNameToFolderMapping(MusicHost);
+  mappedFolder=null;
+  core.SetVirtualHostNameToFolderMapping(MusicHost,path,CoreWebView2HostResourceAccessKind.DenyCors);
+  mappedFolder=path;
+ }
+ void ChooseFolder(){
+  using(var dialog=new FolderBrowserDialog()){
+   dialog.Description="选择本地音乐目录，听澜会自动读取这个目录及其子目录";
+   dialog.SelectedPath=Directory.Exists(musicRoot)?musicRoot:"";
+   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+   string folder=Path.GetFullPath(dialog.SelectedPath);
+   try{File.WriteAllText(folderSetting,folder);}
+   catch(IOException){Send("folder-save-error");return;}
+   catch(UnauthorizedAccessException){Send("folder-save-error");return;}
+   if(musicWatch!=null){musicWatch.Dispose();musicWatch=null;}
+   generation++;musicRoot=folder;library=null;
+   ScanFolder();
+  }
+ }
+ void Post(object message){
+  if(!IsDisposed&&!Disposing)browser.CoreWebView2.PostWebMessageAsJson(json.Serialize(message));
+ }
+ async void ScanFolder(){
+  if(scanning){pending=true;return;}
+  scanning=true;
+  string path=musicRoot;
+  int token=generation;
+  bool standard=String.Equals(defaultRoot,path,StringComparison.OrdinalIgnoreCase);
+  try{
+   if(watchFailed){if(musicWatch!=null)musicWatch.Dispose();musicWatch=null;watchFailed=false;}
+   if(standard&&!Directory.Exists(path))Directory.CreateDirectory(path);
+   if(musicWatch==null&&Directory.Exists(path))musicWatch=Watch(path,true);
+   var index=await System.Threading.Tasks.Task.Run(()=>MusicLibrary.Scan(path,demoFolder,standard));
+   if(IsDisposed||token!=generation)return;
+   MapMusic(path);
+   library=index;
+   retry.Enabled=musicWatch==null||(artWatch==null&&Directory.Exists(demoFolder));
+   Post(new {type="library",path,standard,songs=index.Songs,images=index.DemoImages,
+             skipped=index.Skipped,watching=musicWatch!=null});
+  }catch(Exception ex){
+   if(IsDisposed||token!=generation)return;
+   if(musicWatch!=null){musicWatch.Dispose();musicWatch=null;}
+   Program.Result("Scan "+ex.Message);retry.Start();
+   Post(new {type="library-error",path});
+  }finally{
+   scanning=false;
+   if(pending&&!IsDisposed){pending=false;rescan.Stop();rescan.Start();}
+  }
+ }
+ async void SongDetails(string id){
+  DiskSong song;
+  if(library==null||id==null||!library.ById.TryGetValue(id,out song))return;
+  int token=generation;
+  var details=await System.Threading.Tasks.Task.Run(()=>song.Details());
+  if(!IsDisposed&&token==generation){
+   try{Post(details);}catch(InvalidOperationException ex){Program.Result(ex.Message);Send("details-error");}
+  }
+ }
  async void Start(object sender,EventArgs args){
   try{
    // The first play request may come from the tray, outside the web document.
@@ -160,8 +279,7 @@ class MainWindow : Form {
    var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Home,"WebData"),options);
    await browser.EnsureCoreWebView2Async(env);
    var core=browser.CoreWebView2;
-   var music=Path.GetFullPath(Path.Combine(Application.StartupPath,"..","media","local"));
-   if(Directory.Exists(music))core.SetVirtualHostNameToFolderMapping("music.tinglan.invalid",music,CoreWebView2HostResourceAccessKind.DenyCors);
+   InitFolders();
    core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.AreDevToolsEnabled=false;core.Settings.IsStatusBarEnabled=false;
    core.Settings.IsWebMessageEnabled=true;
    try{core.Settings.IsNonClientRegionSupportEnabled=true;draggable=true;}catch(NotImplementedException){}
@@ -169,7 +287,7 @@ class MainWindow : Form {
    core.NavigationStarting+=(s,e)=>{if(e.Uri!=Origin)e.Cancel=true;};
    core.AddWebResourceRequestedFilter(Origin+"*",CoreWebView2WebResourceContext.All);
    core.WebResourceRequested+=(s,e)=>{
-    if(e.Request.Uri==Origin)e.Response=env.CreateWebResourceResponse(new MemoryStream(Program.Bytes("player.html")),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src data: blob: https://music.tinglan.invalid; media-src data: blob: https://music.tinglan.invalid; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+    if(e.Request.Uri==Origin)e.Response=env.CreateWebResourceResponse(new MemoryStream(Program.Bytes("player.html")),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src data: blob: https://music.tinglan.invalid https://album.tinglan.invalid; media-src data: blob: https://music.tinglan.invalid; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
     else e.Response=env.CreateWebResourceResponse(new MemoryStream(),404,"Not Found","");
    };
    core.DocumentTitleChanged+=delegate{Text=core.DocumentTitle;};
@@ -177,6 +295,14 @@ class MainWindow : Form {
     if(e.Source!=Origin)return;
     var m=json.Deserialize<MessageData>(e.TryGetWebMessageAsString());
     switch(m.type){
+     case "folder":BeginInvoke(new Action(ChooseFolder));break;
+     case "scan":ScanFolder();break;
+     case "details":SongDetails(m.id);break;
+     case "resize-top":
+      if(!full&&WindowState==FormWindowState.Normal&&MouseButtons==MouseButtons.Left){
+       int x=PointToClient(Cursor.Position).X;
+       ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)(x<12?13:x>=ClientSize.Width-12?14:12),(IntPtr)((Cursor.Position.X&65535)|(Cursor.Position.Y<<16)));
+      }break;
      case "minimize":case "close":ToTray();break;
      case "maximize":ToggleMax();break;
      case "drag":

@@ -82,7 +82,7 @@ body[data-theme=ember] #scene{background:radial-gradient(ellipse at 13% 12%,#8e4
 .windowTitle{padding-inline:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;letter-spacing:.03em;flex:1}
 #titlebar button{-webkit-app-region:no-drag;app-region:no-drag;min-height:30px;width:46px;border-radius:0}
 #titlebar button svg{width:16px;height:16px;stroke-width:1.55}
-#titlebar button:last-child:hover{background:#c93740;color:white}
+#titlebar button:last-of-type:hover{background:#c93740;color:white}
 #titlebar:not([hidden])~#app{height:calc(100dvh - 30px)}
 @media(min-width:591px) and (orientation:landscape){
  #titlebar:not([hidden])~#app{--size:min(29vw,44dvh,calc(100dvh - 255px))}
@@ -96,3 +96,11 @@ body[data-theme=ember] #scene{background:radial-gradient(ellipse at 13% 12%,#8e4
 }
 @media(max-width:500px){.swLabel small{display:none}.swatch{gap:5px;padding:6px}.sw{width:32px;height:37px}.skinGrid{grid-template-columns:1fr 1fr}#panel:has(#skins) .offsetRow{gap:6px}}
 @media(max-width:460px){#titlebar~#app .tools button{padding:0;min-width:26px;width:28px;height:30px;min-height:30px}#titlebar~#app .tools{gap:1px}#titlebar~#app .brand svg{display:none}}
+#titlebar{position:relative}
+.resizeTop{position:absolute;inset:0 0 auto;height:4px;cursor:ns-resize;-webkit-app-region:no-drag;app-region:no-drag}
+.folderBar{display:flex;align-items:center;gap:12px;min-width:0;margin-top:12px}
+#folderPick{background:var(--nav);color:var(--gold);height:34px;min-height:34px;padding:0 14px}
+#folderStatus{min-width:0;flex:1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#folderRefresh svg{width:19px}
+.folderBar+#search{margin:10px 0;max-width:none}
+@media(max-height:560px){#lib:has(.folderBar){padding-block:10px}.folderBar{margin-top:4px}.folderBar+#search{margin-block:5px;padding-block:6px}}

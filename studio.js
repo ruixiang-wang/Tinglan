@@ -83,6 +83,8 @@ function installTitleBar(){
  const control=(name,path,type)=>btn(name,path,()=>sendHost({type}));
  const max=control('最大化','maximize','maximize');max.id='maximize';
  bar.append(label,control('最小化到托盘','minimize','minimize'),max,control('收起到托盘 · 右键托盘图标可退出','close','close'));
+ const edge=el('div','resizeTop');bar.append(edge);
+ edge.onmousedown=e=>{e.stopPropagation();if(e.button===0)sendHost({type:'resize-top'})};
  document.body.prepend(bar);
  // Older WebView2 versions need a native caption drag fallback.
  bar.onmousedown=e=>{
@@ -244,7 +246,7 @@ function studio(t,files){
  }
  async function loadFiles(list){
   const all=Array.from(list),subs=all.filter(f=>/\.(lrc|srt|txt|vtt|json)$/i.test(f.name)),pics=all.filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)||f.type.startsWith('image/')),songs=all.filter(f=>!subs.includes(f)&&!pics.includes(f));
-  if(!artEdit&&pics.length)return error('请将封面放入歌曲目录后重新构建。');
+  if(!artEdit&&pics.length)return error('请把图片保存到音频所在目录。');
   if(songs.length>1||pics.length>1||subs.length>1||(!fresh&&songs.length))return error(fresh?'每次可导入一首歌、一张封面和一份字幕。':'此处可更换封面和字幕。');
   if(!all.length)return;
   const id=++loadId;activeLoads++;submit.disabled=true;error('');
@@ -314,12 +316,13 @@ function stampHere(input,error){
  input.setRangeText(value,start,end,'end');let pos=Math.min(input.value.length,start+value.length+1);input.setSelectionRange(pos,pos);input.focus();error('')
 }
 async function editor(t){
+ await readDetails(t);
  if(local.has(t.id)&&!t.duration){
   try{t.duration=await new Promise((resolve,reject)=>{
    const a=new Audio();
    a.onloadedmetadata=()=>resolve(a.duration);
    a.onerror=reject;
-   a.src=mediaURL(t.path)
+   a.src=mediaURL(t.path,t)
   })}catch{return toast('无法读取本地音频，请检查路径和格式')}
  }
  studio(t)
@@ -334,12 +337,12 @@ async function init(){
   for(const item of await storeSong('getAll')){
    if(item.id==='_art_demo')continue;
    else if(item.id.startsWith('local:')){
-    const song=local.get(item.id);
+    diskEdits.set(item.id,item);const song=local.get(item.id);
     if(song)Object.assign(song,item)
    }else tracks.push(item)
   }
  }catch{toast('本地数据库不可用，导入功能需要允许浏览器存储')}
- select(find(last)?.id||'demo',false,ids());page(false)
+ select(find(last)?.id||'demo',false,ids());page(false);if(host)installFolders(last)
 }
 init();
 

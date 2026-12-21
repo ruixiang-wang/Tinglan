@@ -1,5 +1,8 @@
 import json
 import tempfile
+import subprocess
+import sys
+import shutil
 import unittest
 from pathlib import Path
 
@@ -11,6 +14,27 @@ class LibraryTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "requires FFmpeg")
+    def test_trim_then_add_tinglan_only_subtitles(self):
+        song = self.root / "finished"
+        raw = self.root / "tone.wav"
+        score = self.root / "finished-score.txt"
+        score.write_text("海|うみ|10 30 60|大海", encoding="utf8")
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                        "sine=frequency=440:duration=2", raw], check=True)
+        def run(script, *args):
+            subprocess.run([sys.executable, Path(__file__).with_name(script), *args],
+                           check=True, stdout=subprocess.PIPE)
+        cover = Path(__file__).parent / "media/meguru-kisetsu/harbor.jpg"
+        run("prepare.py", raw, "--start", "0.5", "--end", "1.5", "--cover", cover, "--out", song)
+        before = (song / "tone.mp3").read_bytes()
+        run("prepare.py", "--lyrics-only", "--score", score, "--out", song)
+        self.assertEqual(before, (song / "tone.mp3").read_bytes())
+        self.assertEqual({f.name for f in song.iterdir()},
+                         {"tone.mp3", "cover.jpg", "score.txt", "lyrics.json", "track.json", "wave.json"})
+        self.assertEqual(json.loads((song / "lyrics.json").read_text(encoding="utf8"))["lines"][0]["start"], 100)
+        run("validate_media.py", song, "--start", "0.5", "--end", "1.5")
 
     def test_empty(self):
         self.assertEqual(list(local_tracks(self.root)), [])

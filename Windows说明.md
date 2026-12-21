@@ -1,12 +1,14 @@
-# 听澜 2.3 · Windows 版
+# 听澜 2.4 · Windows 版
 
-**歌曲封面**　每首本地音乐独立建一个目录，把一张或多张 JPG、PNG、WebP 与音频放在一起。点大封面轮换同目录图片，优先显示同名图或 `cover.jpg`。多首歌共用一个目录时只匹配同名图片。增删或改名后重新运行 `Tinglan.cmd`。通过「导入音乐」保存的歌曲可以使用「音乐库 → 歌曲右侧 … → 编辑歌曲和歌词」管理图片。
+**第一次使用**　已有新版 EXE 可直接双击。只有源码时安装 Python 3.10+，运行一次 `Tinglan.cmd`。以后增删歌曲不用再运行构建脚本。
 
-将个人歌曲放在项目的 `media\local\`，从托盘退出旧播放器并双击 `Tinglan.cmd` 更新曲库（需 Python 3.10+）。初次使用及每次增删歌曲时执行一次即可。详见 [本地曲库说明](README.md#把本地音乐放进听澜)。
+**选择目录**　打开「音乐库 → 选择目录」，选择包含所有歌曲子文件夹的总目录。应用会记住路径，启动时自动扫描，运行中监听变化。网络磁盘等无法监听时会定时刷新，也可以手动点击刷新按钮。默认使用项目的 `media\local`，独立 EXE 会查找同级的 `media\local`。只读曲库，不会修改原文件。
 
-平时双击 `dist\Tinglan.exe`。请保留它与项目 `media\local\` 的相对位置。仅使用示例时也可以单独打开 EXE。内含井上あずみ《めぐる季節》、逐字字幕、中文译文和海港封面，可离线播放。适用于 Windows x64，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行环境。此版本为本机构建，程序没有代码签名。
+**歌曲封面**　把 JPG、PNG 或 WebP 与音频放在同一目录。点击大封面轮换同目录图片。多首歌共用目录时按同名匹配。通过「导入音乐」单独保存的副本仍可在编辑面板管理。制作规范见 [AI-AUDIO-SPEC.md](AI-AUDIO-SPEC.md)。
 
-如果希望只复制一个文件，可运行 `python build_v2.py --portable`，把 `dist/Tinglan-Portable.exe` 保存到本机。此版本内含个人音频、封面和字幕，适合小曲库，请勿上传。更换目录中的媒体后需要重新生成便携版。
+普通 EXE 只嵌入示例曲。适用于 Windows x64，需要 .NET Framework 4.8 和 Microsoft Edge WebView2 运行环境。此版本为本机构建，程序没有代码签名。
+
+如果希望只复制一个文件，可运行 `python build_v2.py --portable`，把 `dist/Tinglan-Portable.exe` 保存到本机。此版本内含个人音频、封面和字幕，适合小曲库，请勿上传。运行时可另选本地目录，文件变化会自动同步。只有希望替换 EXE 内嵌的离线副本时才需要重新打包。
 
 ## 开始使用
 
@@ -28,14 +30,15 @@ Windows 版的媒体库、设置和 WebView2 缓存保存在当前账户的 `%LO
 | 文件 | 内容 |
 | --- | --- |
 | Desktop.cs / desktop.manifest | Windows 窗口、WebView2 宿主、同步与置顶歌词 |
-| index.html / style.css / themes.css | 页面模板、布局与五套配色 |
+| index.html / style.css / themes.css | 页面模板、布局与八套配色 |
+| MusicLibrary.cs / folders.js | 曲库扫描、封面、动态更新 |
 | studio.js | 导入、字幕编辑、主题与桌面通信 |
 | player.js / lyrics.js / icons.js | 音乐库、播放、时间轴和图标 |
 | media / lib | 示例歌曲、波形、逐字字幕和微软 WebView2 SDK 1.0.2903.40 的组件与许可证 |
 | README.md | 原版音频裁剪与校时流程。界面和构建以本说明为准 |
 | build_v2.py | 生成 EXE、独立 HTML 与源码包 |
 
-在项目目录运行 `python build_v2.py`。需要 64 位 Windows、.NET Framework 自带 C# 编译器和 Python 3.10 或以上。图标已包含，仅重新生成图标才需要 Pillow。只生成网页可运行 `python build_v2.py --html`。发布文件位于 `dist`。个人版 EXE 和 HTML 含本地曲目信息与字幕，请勿上传。源码包仅含示例歌曲，公开分发前请检查素材授权。
+在项目目录运行 `python build_v2.py`。需要 64 位 Windows、.NET Framework 自带 C# 编译器和 Python 3.10 或以上。图标已包含，仅重新生成图标才需要 Pillow。只生成网页可运行 `python build_v2.py --html`。发布文件位于 `dist`。便携版 EXE 和个人版 HTML 含本地曲目信息与字幕，请勿上传。源码包仅含示例歌曲，公开分发前请检查素材授权。
 
 静音自测可运行 `Start-Process .\dist\Tinglan.exe -ArgumentList '--selftest' -Wait`，会短暂显示浮动字幕，在启动目录的 `test-profile\test.txt` 中记录收起到托盘时的同步情况。自测采用独立数据目录。
 

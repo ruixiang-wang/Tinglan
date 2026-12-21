@@ -16,7 +16,7 @@ const storeSong=(method,arg)=>new Promise((res,rej)=>{
 });
 async function persist(t){
  if(t.id==='demo'){prefs.demo={offset:t.offset};if(t.raw!==JSON.stringify(assets.lyrics,null,2))prefs.demo.raw=t.raw;save();return}
- await storeSong('put',t)
+ await storeSong('put',t);if(local.has(t.id))diskEdits.set(t.id,t)
 }
 function favorite(id){
  if(prefs.favs.includes(id))prefs.favs=prefs.favs.filter(x=>x!==id);else prefs.favs.push(id);
@@ -45,8 +45,9 @@ const artPaths=t=>t===demo?demoPaths:t?.coverPaths||[];
 function originalArt(t){
  const paths=artPaths(t),saved=prefs.artById[t?.id];
  const path=paths.includes(saved)?saved:paths[0];
+ if(t===demo&&Object.hasOwn(demoImages,path))return 'https://album.tinglan.invalid/'+encodeURIComponent(path)+'?v='+demoImages[path];
  if(t===demo)return path==='harbor.jpg'?assets.demoCover:assets.demoExtras[path];
- return path?mediaURL(path):recordLabel(t)
+ return path?mediaURL(path,t):recordLabel(t)
 }
 function currentArt(t){return folderTrack(t)?originalArt(t):t.cover||recordLabel(t)}
 function showArt(img,src){
@@ -63,14 +64,19 @@ function artwork(){
 $('picture').onclick=()=>{
  if(!folderTrack(track))return toast('手动导入的歌曲请通过编辑按钮管理封面');
  const paths=artPaths(track);
- if(paths.length<2)return toast('请在歌曲同一目录添加图片，然后重新构建曲库');
+ if(paths.length<2){
+  if(host)sendHost({type:'scan'});
+  return toast(host?'把图片放在歌曲旁边即可自动识别':'请在歌曲目录中添加其他图片')
+ }
  const index=(Math.max(0,paths.indexOf(prefs.artById[track.id]))+1)%paths.length;
  prefs.artById[track.id]=paths[index];save();artwork();drawLibrary();
  toast('封面 '+(index+1)+' / '+paths.length)
 };
 $('fav').onclick=()=>favorite(track.id);$('toList').onclick=()=>chooseList(track.id);$('edit').onclick=()=>editor(track);
 async function play(){try{await A.play()}catch(e){if(e.name!=='AbortError')toast('无法播放，请检查音频格式或再次点击播放')}}
-function mediaURL(path){
+function mediaURL(path,t){
+ if(t?.audioVersion)return 'https://music.tinglan.invalid/'+path+'?v='+(t.covers[path]||t.audioVersion);
+
  return assets.embedded?.[path]||(nativeApp?'https://music.tinglan.invalid/':'../media/local/')+path
 }
 function select(id,autoplay=false,newQ){
@@ -79,12 +85,12 @@ function select(id,autoplay=false,newQ){
  A.pause();if(lastURL)URL.revokeObjectURL(lastURL);lastURL=null;
  track=t;prefs.last=id;save();
  if(t===demo)A.src=assets.mp3;
- else if(local.has(id))A.src=mediaURL(t.path);
+ else if(local.has(id))A.src=mediaURL(t.path,t);
  else A.src=lastURL=URL.createObjectURL(t.blob);
  A.playbackRate=prefs.speed;
  $('title').textContent=t.title;$('artist').textContent=t.artist;$('album').textContent=t.album||'';
  document.title=t.title+' · 听澜';artwork();badge();mount();drawLibrary();update();
- if(autoplay)play()
+ readDetails(t);if(autoplay)play()
 }
 function move(d,ended=false){
  if(ended&&prefs.mode===1){A.currentTime=0;play();return}
@@ -125,7 +131,7 @@ A.onloadedmetadata=()=>{
  }
  update()
 };
-A.onerror=()=>toast(local.has(track.id)?'请检查本地音频路径和格式，移动后请重新构建曲库':'无法解码这首歌，请尝试 MP3 或 WAV');
+A.onerror=()=>toast(local.has(track.id)?'请检查文件路径和格式，或在音乐库中刷新目录':'无法解码这首歌，请尝试 MP3 或 WAV');
 function controls(){
  transport();
  on('shuffle',prefs.shuffle);const mode=['列表循环','单曲循环','顺序播放'][prefs.mode];
@@ -222,7 +228,7 @@ function chooseList(id){
 }
 function more(t){
  let p=modal(t.title);p.append(btn('编辑歌曲和歌词','edit',()=>editor(t),'choice',true),btn('添加到歌单','addlist',()=>chooseList(t.id),'choice',true));
- if(local.has(t.id))p.append(el('p','hint','本地文件 · '+t.id.slice(6)+'。如需移除，请将文件移出 media/local 后重新构建。'));
+ if(local.has(t.id))p.append(el('p','hint','本地文件 · '+decodeURIComponent(t.path)+(t.audioVersion?'。移出所选目录后会自动更新。':'')));
  else if(t!==demo)p.append(btn('从音乐库删除','close',async()=>{
   if(!confirm('删除这首歌的本地副本和字幕？原始文件会保留。'))return;
   try{await storeSong('delete',t.id)}catch(e){$('err').textContent=e.message;return}

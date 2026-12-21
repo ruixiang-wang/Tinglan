@@ -16,6 +16,15 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
    assert(await ev('["play","seek","queue","lytools"].every(id=>$(id).getBoundingClientRect().bottom<=innerHeight)'));
   }
   await p.setViewportSize({width:1366,height:820});
+  // Feed the same messages as the desktop watcher, without accessing private files.
+  await click('#library');await click('#folderPick');assert.equal(await ev('received.type'),'folder');
+  await click('#folderRefresh');assert.equal(await ev('received.type'),'scan');
+  await ev(`window.fixture={id:'local:a/song.mp3',path:'a/song.mp3',title:'song',metadata:'{"title":"目录测试"}',coverPaths:[],covers:{},audioVersion:'1',version:'1'};
+   window.publish=songs=>fromApp({type:'library',path:'Test',songs,images:{},skipped:0,watching:true,standard:true});
+   publish([fixture]);`);
+  assert(await ev('tracks.length===2&&queue.length===2&&tracks[1].title==="目录测试"'));
+  await ev('publish([])');assert(await ev('tracks.length===1&&queue.length===1&&track===demo'));
+  await click('#now');
   await click('#picture');assert(await ev('!$("modal").open&&$("cover").src===assets.demoCover'));
   await click('#edit');assert(await ev('$("artBox").hidden'));await click('#close');
   await click('#maximize');assert.equal(await ev('received.type'),'maximize');

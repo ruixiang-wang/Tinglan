@@ -1,7 +1,7 @@
 """Check the Japanese karaoke package created by prepare.py. Requires FFmpeg."""
-import argparse, csv, json, math, re, subprocess
+import argparse, json, math, re, subprocess
 from pathlib import Path
-from prepare import readscore, stamp
+from prepare import readscore
 
 def require(condition, message):
     if not condition:
@@ -21,6 +21,8 @@ def verify(folder, ffmpeg='ffmpeg', score=None, start=None, end=None, core=False
     require(frames>0,'Empty recording')
     if start is not None and end is not None:
         require(round(end*44.1)-round(start*44.1)==frames,'Decoded sample count disagrees with crop')
+    meta=json.loads(read('track.json'))
+    require(abs(meta['duration']*1000-duration)<=1,'track.json duration disagrees with the MP3')
     packet=json.loads(read('lyrics.json'))
     require(packet.get('unit')=='ms','unit must be ms')
     lines=packet['lines']
@@ -40,38 +42,26 @@ def verify(folder, ffmpeg='ffmpeg', score=None, start=None, end=None, core=False
     check_seq(lines,0,duration,'lines')
     count=0
     kana=0
-    rows=[]
-    plain=[]
-    ext=[]
-    subs=[]
     for n,line in enumerate(lines,1):
         words=line['words']
         check_seq(words,line['start'],line['end'],f'line {n} words',True)
         require(''.join(x['text'] for x in words)==re.sub(r'\s','',line['text']),f'line {n} text mismatch')
         require(isinstance(line.get('zh'),str),f'line {n} missing zh')
-        tag='['+stamp(line['start'])+']'
-        plain.append(tag+line['text'])
-        if n==len(lines) or lines[n]['start']-line['end']>2500:
-            plain.append('['+stamp(line['end'])+']')
-        subs.append(f"{n}\n{stamp(line['start'],True)} --> {stamp(line['end'],True)}\n{line['text']}\n{line['zh']}\n")
-        syllables=iter(words)
-        ext.append(tag+''.join(c if c.isspace() else '<'+stamp(next(syllables)['start'])+'>'+c for c in line['text'])+'<'+stamp(line['end'])+'>')
         for j,w in enumerate(words,1):
             count+=1
             require(len(w['text'])==1,'Expected single-character words')
             check_seq(w['kana'],w['start'],w['end'],f'line {n} word {j}',True)
             for k in w['kana']:
                 require(len(k['text'])==1,'Expected single-character kana')
-                rows.append([str(x) for x in [n,j,w['text'],w['start']/1000,w['end']/1000,k['text'],k['start']/1000,k['end']/1000,line['text'],line['zh']]])
                 kana+=1
+    if score is None and (folder/'score.txt').is_file():
+        candidate=folder/'score.txt'
+        if '# timebase=trimmed' in candidate.read_text(encoding='utf-8-sig').splitlines() or start is not None:
+            score=candidate
     if score:
-        require(start is not None,'Provide --start for the untrimmed score')
+        trimmed='# timebase=trimmed' in score.read_text(encoding='utf-8-sig').splitlines()
+        require(trimmed or start is not None,'Provide --start for the untrimmed score')
         require(readscore(score,start,duration)==lines,'Source score does not match lyrics.json')
-    if not core:
-        for name,expected in [('line.lrc',plain),('karaoke.lrc',ext),('bilingual.srt',subs)]:
-            require(read(name).rstrip()=='\n'.join(expected).rstrip(),name+' disagrees with JSON')
-        with (folder/'timing.csv').open(encoding='utf-8-sig',newline='') as f:
-            require(list(csv.reader(f))[1:]==rows,'timing.csv disagrees with JSON')
     print(f'PASS  {frames} frames, {frames/44100:.3f}s, {len(lines)} lines, {count} characters, {kana} kana; first={lines[0]["start"]}ms, last={lines[-1]["end"]}ms')
 
 if __name__=='__main__':
@@ -81,7 +71,7 @@ if __name__=='__main__':
     p.add_argument('--start',type=float)
     p.add_argument('--end',type=float)
     p.add_argument('--ffmpeg',default='ffmpeg')
-    p.add_argument('--core',action='store_true',help='Only check MP3, lyrics.json and wave.json')
+    p.add_argument('--core',action='store_true',help=argparse.SUPPRESS)
     a=p.parse_args()
     try:
         verify(a.folder,a.ffmpeg,a.score,None if a.start is None else round(a.start*1000),None if a.end is None else round(a.end*1000),a.core)
