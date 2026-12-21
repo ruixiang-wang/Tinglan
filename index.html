@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#162f49">
+<title>听澜 · Tinglan</title>
+<style>__CSS__</style>
+<body>
+<div id="scene"></div>
+<div id="app">
+<header>
+ <div class="brand"><svg viewBox="0 0 46 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.6"><path d="M3 19v5m6-10v14m6-21v22m6-17v23m6-19v15m6-20v15m6-11v6"/></svg>听澜<small>TINGLAN</small></div>
+ <nav><button id="now" class="on">正在播放</button><button id="library">音乐库</button></nav>
+ <div class="tools"><button class="pill" id="add" title="导入音乐" data-i="plus"><span>导入音乐</span></button><button id="full" title="全屏" data-i="expand"></button></div>
+</header>
+<main id="player">
+ <section id="left">
+  <div class="record"><div class="disc"></div><button id="picture" title="切换封面"><img id="cover" alt="歌曲封面"></button></div>
+  <div class="meta"><div class="info"><h1 id="title"></h1><div class="sub"><span id="artist"></span><span id="album"></span></div></div>
+  <button id="fav" data-i="heart" title="收藏"></button><button id="toList" data-i="addlist" title="添加到歌单"></button></div>
+ </section>
+ <section id="right">
+  <div id="stage" aria-label="同步歌词，点击句子跳转，滚动浏览"><div id="lines"></div><div id="gap"></div></div>
+  <div id="lytools"><button id="space" data-i="orbit">空间</button><button id="kana">假名</button><button id="trans">译文</button><i></i><button id="edit" title="编辑歌词和时间偏移" data-i="tune"></button></div>
+ </section>
+</main>
+<section id="lib" hidden>
+ <aside><button id="all" data-i="music">全部音乐</button><button id="stars" data-i="heart">我的收藏</button><div class="rail">我的歌单<button id="create" data-i="plus" title="创建歌单"></button></div><div id="lists"></div></aside>
+ <article><div class="bar"><h2 id="heading"></h2><button id="playall" class="pill" data-i="play">播放全部</button><button id="manage" data-i="edit" title="管理歌单"></button></div><input type="search" id="search" placeholder="搜索歌曲或歌手" aria-label="搜索歌曲或歌手"><div id="songs"></div></article>
+</section>
+<footer>
+ <div class="transport"><button id="shuffle" data-i="shuffle" title="随机播放"></button><button id="prev" title="上一首" data-i="prev"></button><button id="play" title="播放" data-i="play"></button><button id="next" title="下一首" data-i="next"></button><button id="loop" title="列表循环" data-i="loop"></button></div>
+ <div class="timeline"><time id="elapsed">00:00</time><div class="scrub"><canvas id="wave"></canvas><input type="range" id="seek" value="0" min="0" max="10000" aria-label="播放进度"></div><time id="duration"></time></div>
+ <div class="extras"><button id="speed">1×</button><button id="mute" title="静音" data-i="volume"></button><input type="range" min="0" max="1" step="0.01" id="volume" aria-label="音量"><b></b><button id="queue" data-i="list" title="播放队列"></button></div>
+</footer></div>
+<audio id="audio" preload="metadata"></audio>
+<dialog id="modal"><div class="bar"><h2 id="caption"></h2><button id="close" data-i="close" title="关闭"></button></div><div id="panel"></div><p id="err" role="alert"></p></dialog>
+<div id="toast" role="status"></div>
+<script>const assets=__DATA__;</script><script>__JS__</script></body></html>

@@ -1,0 +1,61 @@
+.skinGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 8px}.skinPick{flex-direction:column;border:1px solid var(--line);padding:6px 6px 9px;gap:6px}.skinPick[aria-pressed=true]{border-color:var(--gold)}.skinPick>span{display:flex;align-items:center;justify-content:center}.skinPick svg{margin-left:6px;width:16px;height:16px;color:var(--gold)}.skinExample{width:100%;min-height:70px;font-weight:700;font-size:22px;border-radius:8px;letter-spacing:.04em}.skinExample.glass{background:conic-gradient(#96a8bb 0 25%,#dae3f0 0 50%,#96a8bb 0 75%,#dae3f0 0) 0/24px 24px;text-shadow:0 1px 3px #142333;-webkit-text-stroke:2.8px #132033;paint-order:stroke fill}.skinJump{margin-top:15px;padding:10px 15px;width:100%;border:1px solid var(--line);background:var(--nav);color:var(--gold);font-weight:600}.skinJump svg{width:19px}
+body{--panel:#152d44;--muted:#c8d8e6;--ink:#17283b;--field:#081a3066;--waves:#c5d6ec7a;--nav:#04192b40;--hot:#ffda91;--panel2:#ffffff16}
+body.light{color-scheme:light;--soft:#425d73;--muted:#4b6377;--line:#27445c29;--pale:#193e6810;--field:#ffffffb8;--ink:white;--nav:#26466a0e;--panel:#f6faff;--panel2:#ffffffaf;--waves:#31567664;color:#183453;background:#eff8ff}
+body[data-theme=sand]{--panel:#fff9f4;--muted:#825b4e;--soft:#7b554e;--waves:#88493268;color:#572e25;background:#fff3da}
+body[data-theme=mint]{--panel:#f4fffc;--muted:#436861;--soft:#355c55;--waves:#145d5166;color:#153f39;background:#e2fcf4}
+body[data-theme=plum]{--panel:#29223e;--waves:#efdcff79;--soft:#e7dbfb;--muted:#d3c5eb}
+.light #scene:before,body[data-theme=plum] #scene:before{opacity:.105;filter:blur(58px)}
+.light #scene:after,body[data-theme=plum] #scene:after{display:none}
+body[data-theme=mist] #scene{background:radial-gradient(ellipse at 96% 44%,#fafcfe 4%,transparent 60%),linear-gradient(150deg,#bde0fd,#eef9ff 58%,#c8e7fa)}
+body[data-theme=mint] #scene{background:radial-gradient(ellipse at 78% 30%,#fcfff5 0%,transparent 70%),linear-gradient(165deg,#9ce8da,#e6fff7 58%,#abe1d3)}
+body[data-theme=sand] #scene{background:radial-gradient(ellipse at 80% 40%,#fffbed 0%,transparent 65%),linear-gradient(150deg,#ffbaac,#fff5e4 55%,#ffe1b9)}
+body[data-theme=plum] #scene{background:radial-gradient(ellipse at 25% 25%,#795689,transparent 70%),linear-gradient(145deg,#393056,#2e2553 50%,#15142d)}
+.tools{gap:10px}.tools .pill{padding:0 14px;gap:6px}.tools .pill svg{width:19px}
+#cc.on{border-color:var(--gold);color:var(--gold)}#full svg,#themes svg{width:21px}
+.light .brand small,.light time,.light .rail,.light .row small,.light .lyric .zh,.light #gap,.light #lytools button{color:var(--soft)}
+.light nav,.light #lytools{background:var(--nav);border-color:var(--line)}
+.light nav button.on,.light #lytools button.on{background:#ffffffc9;color:var(--gold);box-shadow:0 2px 8px #1039600c}
+.light .pill{background:#ffffff55}.light .pill:hover{background:#ffffffc4}
+.light .lyric:not(.focus){font-weight:600}.light .lyric.focus{color:inherit}
+.light #play,.primary,.light .primary{background:var(--gold);color:var(--ink)}
+.light #play{box-shadow:0 6px 24px #153f671f}.light #play:hover,.primary:hover{background:var(--gold);filter:brightness(1.1)}
+.light #picture{box-shadow:0 22px 43px -14px #1d3f6899,0 2px 9px #2a395922}.light footer{border-color:var(--line)}
+.light .disc{box-shadow:0 13px 24px #14213c33,inset 0 0 0 3px #151925}
+.light .glyph.sound{filter:none}.light #fav.on,.light .heart.on{color:#dd454f}
+.light #toast{color:white}
+dialog{background:var(--panel);color:inherit;padding:24px 26px;border:1px solid var(--line);max-height:93dvh;scrollbar-width:thin;box-shadow:0 18px 80px #05142e33}
+dialog::backdrop{backdrop-filter:blur(12px);background:#04142666}.light dialog::backdrop{background:#14345844}
+dialog .bar{margin-bottom:18px}dialog h2{font-size:21px}
+dialog label,.light .hint,.light #empty{color:var(--muted)}.light #err,.light .danger{color:#b4382e}
+input:not([type=range]),textarea,select{background:var(--field);margin-top:7px;border-radius:11px}
+textarea{min-height:100px;max-height:29vh;resize:vertical}
+#panel.over{outline:2px dashed var(--gold);outline-offset:6px;border-radius:15px}
+.dropbox,.attachment,.filebtn{width:100%;display:flex;gap:14px;align-items:center;text-align:left;border-radius:15px;justify-content:flex-start}
+.dropbox{background:color-mix(in srgb,var(--gold) 5%,transparent);border:1.5px dashed color-mix(in srgb,var(--gold) 55%,transparent);padding:23px 16px;min-height:102px}
+.dropbox:hover{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.dropbox.ready{border:1px solid var(--line);background:var(--pale)}
+.dropIcon{background:color-mix(in srgb,var(--gold) 12%,transparent);color:var(--gold);padding:12px;border-radius:14px}
+.dropIcon svg{width:24px;height:24px}.change,.minor{color:var(--gold);font-size:13px;font-weight:600;flex:none}
+.dropbox .cut,.attachment div{flex:1;min-width:0}
+.dropbox strong,.dropbox small,.attachment strong,.attachment small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropbox strong,.attachment strong{font-size:15px}.dropbox small,.attachment small,details small,.sect small{font-size:12px;color:var(--muted);margin-top:4px;font-weight:400}
+.two{display:grid;grid-template-columns:1.18fr 1fr;gap:15px}.two label{min-width:0;font-weight:500;margin:16px 0 0}.two input{padding:10px 11px}
+.sect{font-size:14px;font-weight:600;margin:21px 0 9px}.sect small{margin-left:4px}
+.tabs{display:flex;background:var(--nav);padding:4px;border-radius:13px;border:1px solid var(--line)}
+.tabs button{font-size:14px;flex:1;border-radius:10px;color:var(--muted)}
+.tabs .on{background:var(--panel2);color:var(--gold);font-weight:600;box-shadow:0 2px 6px #0c254214}
+#source:not(:empty){margin-top:12px}.attachment,.filebtn{padding:14px;border:1px solid var(--line);background:var(--field)}
+.filebtn{justify-content:center;color:var(--gold);padding:11px}.filebtn+.hint{margin-top:7px}
+.attachment>svg{color:var(--gold)}.attachment{gap:10px}details{margin-top:15px;color:var(--muted);font-size:13px}
+summary{cursor:pointer;width:fit-content}.offsetRow{margin-top:6px;display:flex;justify-content:space-between;align-items:center}.offsetRow small{display:block}
+#offset{width:120px}#opts{display:flex;gap:17px}#opts:empty{display:none}
+#actions{margin-top:22px;border-top:1px solid var(--line);padding-top:17px}
+#swatches{display:grid;gap:9px;margin-top:18px}.swatch{display:flex;align-items:center;justify-content:flex-start;border:1px solid var(--line);gap:14px;padding:10px 15px}
+.swatch[aria-pressed=true]{border-color:var(--gold);background:var(--pale)}.swatch>svg{margin-left:auto;color:var(--gold)}.sw{width:65px;height:42px;border-radius:9px;display:grid;place-items:center}
+@media(max-width:1190px){.tools{gap:5px}.tools .pill{padding:0 10px}.brand small{display:none}}
+@media(max-width:1030px){#cc span,#add span{display:none}.tools .pill{padding:0;width:38px}}
+@media(max-width:780px){#full{display:none}#app{padding-inline:3vw}}
+@media(max-width:460px){.tools{gap:2px}#themes{min-width:29px}.brand{gap:3px}.brand svg{width:24px}nav button{padding:0 10px}dialog{padding:18px 16px}.change{display:none}.dropbox{padding:15px 11px;gap:10px;min-height:83px}.dropIcon{padding:9px}.tabs button{font-size:12px}.two{gap:10px}.attachment{padding:9px;gap:6px}}
+@media(max-width:355px){.brand svg{display:none}#app{padding-inline:2vw}nav button{padding:0 8px}}
+.artBox{display:flex;align-items:center;gap:12px;padding:12px 0 0;margin-top:5px}.artBox img{width:60px;height:60px;display:block;border-radius:10px;object-fit:cover;box-shadow:0 2px 8px #10233016}.artBox .metaArt{flex:1;min-width:0}.metaArt strong{font-size:14px;font-weight:600}.metaArt small{display:block;color:var(--muted);font-size:12px;margin-top:4px}.artBox .minor{padding:3px}.artBox #artRemove{font-weight:400;color:var(--muted)}#crop{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin:9px 0 0}#shift{flex:1}.artBox+#crop+.sect{margin-top:14px}.dropbox{min-height:84px;padding:16px}.dropbox small{font-size:12px}#advanced{margin-top:10px}#source textarea+.hint{margin-top:7px}@media(max-width:500px){.artBox{gap:8px;flex-wrap:wrap}.artBox img{width:48px;height:48px}.metaArt small{font-size:11px}.artBox .minor{font-size:12px}.artBox .metaArt{min-width:108px}.dropbox small{white-space:normal}.artBox #artRemove{padding:0}}
+

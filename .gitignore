@@ -1,0 +1,35 @@
+# Generated packages and private runtime state
+dist/
+legacy/
+work/
+result*/
+test-profile/
+WebData/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.log
+*.key
+*.pem
+*.pfx
+*.token
+*.exe
+*.zip
+*.onnx
+*.f32
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.ogg
+*.opus
+*.webm
+*.mp4
+.DS_Store
+Thumbs.db
+# Explicitly tracked built-in assets for the private build
+!media/song.mp3
+
