@@ -37,3 +37,8 @@ Thumbs.db
 !/media/local/
 /media/local/**
 !/media/local/.gitkeep
+/media/meguru-kisetsu/*.[jJ][pP][gG]
+/media/meguru-kisetsu/*.[jJ][pP][eE][gG]
+/media/meguru-kisetsu/*.[pP][nN][gG]
+/media/meguru-kisetsu/*.[wW][eE][bB][pP]
+!/media/meguru-kisetsu/harbor.jpg

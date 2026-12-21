@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
   const p=await b.newPage({viewport:{width:1366,height:820}});p.setDefaultTimeout(6500);p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});p.on('dialog',d=>d.accept());
   const click=s=>p.locator(s).first().click(),ev=s=>p.evaluate(s),wait=ms=>p.waitForTimeout(ms),go=()=>p.waitForFunction('typeof lyrics!=="undefined" && A.readyState>=1 && document.querySelector("#title").textContent.length>0');
   const shot=async name=>{await p.mouse.move(2,2);await wait(600);await p.screenshot({path:path.resolve(process.argv[2],name+'.png')})}
-  await p.addInitScript(()=>{Object.defineProperty(window.chrome,"webview",{value:{postMessage(){},addEventListener(){}}})});
+  await p.addInitScript(()=>{window.fromApp=data=>nativeEvents.dispatchEvent(new MessageEvent('message',{data}));Object.defineProperty(window.chrome,"webview",{value:{postMessage(data){window.received=JSON.parse(data)},addEventListener(name,fn){window.nativeEvents??=new EventTarget();window.nativeEvents.addEventListener(name,fn)}}})});
   await p.route('https://tinglan.invalid/',route=>route.fulfill({path:path.resolve('dist/Tinglan-V2.html'),contentType:'text/html;charset=utf-8'}));
   await p.goto('https://tinglan.invalid/');await go();
   assert.equal(await ev('lyrics.length'),34);assert(await ev('!!host'));console.log(await ev('[A.duration,lyrics.length,document.title,!!db]'));
@@ -16,8 +16,15 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
    assert(await ev('["play","seek","queue","lytools"].every(id=>$(id).getBoundingClientRect().bottom<=innerHeight)'));
   }
   await p.setViewportSize({width:1366,height:820});
-  await click('#picture');await p.waitForSelector('#artThumb');
-  assert(await ev('$("artThumb").src===assets.demoCover'));await click('#close');
+  await click('#picture');assert(await ev('!$("modal").open&&$("cover").src===assets.demoCover'));
+  await click('#edit');assert(await ev('$("artBox").hidden'));await click('#close');
+  await click('#maximize');assert.equal(await ev('received.type'),'maximize');
+  await ev('fromApp("maximized")');assert.equal(await ev('$("maximize").title'),'还原');
+  await ev('fromApp("fullscreen")');assert(await ev('$("titlebar").hidden'));
+  await ev('fromApp("normal")');assert(await ev('!$("titlebar").hidden'));
+  await ev('fromApp("shuffle")');assert(await ev('prefs.shuffle && received.shuffle'));
+  await ev('fromApp("loop")');assert(await ev('!prefs.shuffle && received.mode===1'));
+  await ev('fromApp("loop");fromApp("loop")');
   await click('#cc');await click('#play');await p.waitForFunction('A.currentTime>0');await ev('A.currentTime=48.4');await shot('Tinglan-V2');await click('#play');
   await click('#add');assert(await ev('$("text")===null && !$("source").children.length'));await shot('Import-V2');
   console.log('initial height',await ev('[$("modal").scrollHeight,$("modal").clientHeight]'));
@@ -32,15 +39,23 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
   await p.reload();await go();assert(await ev('track.offset===200&&lyrics.length===2&&tracks.length===assets.local.length+2&&prefs.favs.length===1&&prefs.lists.length===1'));
   assert(await ev('track.cover?.startsWith("data:image/webp") && $("cover").src===track.cover'));
   await p.waitForFunction('$("cover").naturalWidth===1086&&$("cover").naturalHeight===1086');
-  await click('#picture');await p.setInputFiles('#artInput',{name:'replacement.png',mimeType:'image/png',buffer:await p.screenshot()});await p.waitForFunction('$("artHint").textContent.includes("1366")');await click('#actions .primary');await p.waitForFunction('!$("modal").open');
+  await click('#edit');await p.setInputFiles('#artInput',{name:'replacement.png',mimeType:'image/png',buffer:await p.screenshot()});await p.waitForFunction('$("artHint").textContent.includes("1366")');await click('#actions .primary');await p.waitForFunction('!$("modal").open');
   await p.waitForFunction('$("cover").naturalWidth===820&&$("cover").naturalHeight===820');
-  await click('#picture');await click('#artRemove');await click('#actions .primary');await p.waitForFunction('!$("modal").open&&!track.cover');
+  await click('#edit');await click('#artRemove');await click('#actions .primary');await p.waitForFunction('!$("modal").open&&!track.cover');
   await click('#next');await p.waitForFunction('track.id==="demo"');await click('#play');
-  for(const theme of ['blue','plum','sand','mint','mist']){
-   await click('#themes');await p.locator('.swatch').nth(['mist','sand','mint','blue','plum'].indexOf(theme)).click();
+  for(const theme of ['blue','plum','sand','mint','rose','pine','ember','mist']){
+   await click('#themes');await p.locator('.swatch').nth(['mist','sand','mint','blue','plum','rose','pine','ember'].indexOf(theme)).click();
    assert.equal(await ev('prefs.theme'),theme);await shot('theme-'+theme);
   }
-  await click('#themes');await shot('Themes-V2');await click('#lyricStyles');await shot('Lyric-Skins');await click('#close');
+  await click('#themes');assert.equal(await p.locator('#modal #lyricStyles').count(),0);await shot('Themes-V2');await click('#close');
+  await click('#lyricStyles');assert.equal(await p.locator('.skinPick').count(),9);await shot('Lyric-Skins');
+  await p.locator('.skinPick').last().click();assert(await ev('received.skin===8 && prefs.theme==="mist"'));
+  await ev('fromApp("next");A.pause()');assert.equal(await ev('prefs.theme'),'mist');
+  await p.waitForFunction('A.readyState>=1&&Number.isFinite(A.duration)');const before=await ev('track.id');
+  await ev('A.currentTime=A.duration-.15;play()');await p.waitForFunction(id=>track.id!==id,before);
+  assert(await ev('prefs.theme!=="mist" && track.id==="demo"'));await ev('A.pause()');
+  await ev('fromApp("loop");move(1,true);A.pause()');assert(await ev('track.id==="demo" && prefs.mode===1'));
+  await ev('fromApp("loop");fromApp("loop")');
   await click('#library');await click('#stars');assert.equal(await p.locator('.row').count(),1);await click('#now');
   await p.setViewportSize({width:900,height:660});await click('#add');await shot('compact');await click('#close');
   await p.setViewportSize({width:390,height:844});await click('#add');await click('#modes button:last-child');await shot('mobile-import');await click('#close');

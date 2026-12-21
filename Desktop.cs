@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("听澜")]
 [assembly:AssemblyProduct("听澜音乐播放器")]
-[assembly:AssemblyVersion("2.1.0.0")]
+[assembly:AssemblyVersion("2.3.0.0")]
 static class Program {
  public static bool Test;
  public static string Home;
@@ -52,7 +52,7 @@ static class Program {
 public class Word {public string text{get;set;}public double start{get;set;}public double end{get;set;}}
 public class Line : Word {public Word[] words{get;set;}public string zh{get;set;}}
 public class MessageData {
- public int skin{get;set;}
+ public int skin{get;set;} public bool shuffle{get;set;} public int mode{get;set;}
  public string type{get;set;} public string title{get;set;} public string artist{get;set;}
  public bool visible{get;set;} public bool trans{get;set;} public bool running{get;set;}
  public double ms{get;set;} public double rate{get;set;}public double duration{get;set;} public Line[] lines{get;set;}
@@ -72,26 +72,99 @@ class MainWindow : Form {
   MinimumSize=new Size(Math.Min(screen.Width,(int)(680*scale)),Math.Min(screen.Height,(int)(435*scale)));
   Size=new Size(Math.Min((int)(1300*scale),(int)(screen.Width*.9)),Math.Min((int)(850*scale),(int)(screen.Height*.93)));
   browser.Dock=DockStyle.Fill;browser.DefaultBackgroundColor=Color.FromArgb(231,244,255);
-  Controls.Add(browser);overlay=new LyricsWindow(this);
+  Controls.Add(browser);overlay=new LyricsWindow(this);SetupTray();
+  Resize+=delegate{
+   if(WindowState==FormWindowState.Minimized&&!Program.Test)ToTray();
+   else WindowStatus();
+  };
   if(Program.Test){Opacity=0;ShowInTaskbar=false;}
-  Shown+=Start;FormClosed+=delegate{overlay.Dispose();browser.Dispose();};
+  Shown+=Start;FormClosed+=delegate{tray.Visible=false;tray.Dispose();trayMenu.Dispose();overlay.Dispose();browser.Dispose();};
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape&&full)Fullscreen();};
  }
  public void Send(string msg){if(browser.CoreWebView2!=null)browser.CoreWebView2.PostWebMessageAsString(msg);}
- public void Restore(){if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Show();Activate();}
+ NotifyIcon tray;
+ ContextMenuStrip trayMenu;
+ ToolStripItem trayPlay, trayLyrics;
+ bool quitting,notified,draggable;
+ void SetupTray(){
+  trayMenu=new ContextMenuStrip();
+  trayMenu.Items.Add("打开听澜",null,(s,e)=>Restore());
+  trayMenu.Items.Add(new ToolStripSeparator());
+  trayMenu.Items.Add("上一首",null,(s,e)=>Send("prev"));
+  trayPlay=trayMenu.Items.Add("播放",null,(s,e)=>Send("play"));
+  trayMenu.Items.Add("下一首",null,(s,e)=>Send("next"));
+  trayLyrics=trayMenu.Items.Add("桌面歌词",null,(s,e)=>Send("cc"));
+  trayMenu.Opening+=(s,e)=>trayLyrics.Text=overlay.Visible?"隐藏桌面歌词":"显示桌面歌词";
+  trayMenu.Items.Add(new ToolStripSeparator());
+  trayMenu.Items.Add("退出听澜",null,(s,e)=>{quitting=true;Close();});
+  tray=new NotifyIcon{Text="听澜 · Tinglan",Icon=Icon,ContextMenuStrip=trayMenu,Visible=!Program.Test};
+  tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
+  tray.BalloonTipClicked+=(s,e)=>Restore();
+ }
+ void ToTray(){
+  if(quitting||!Visible)return;
+  Hide();
+  if(!notified&&!Program.Test){
+   notified=true;
+   tray.ShowBalloonTip(3000,"听澜正在后台运行","点击托盘图标恢复窗口，右键可控制播放或退出。",ToolTipIcon.Info);
+  }
+ }
+ protected override void OnFormClosing(FormClosingEventArgs e){
+  if(!Program.Test&&!quitting&&e.CloseReason==CloseReason.UserClosing){
+   e.Cancel=true;ToTray();return;
+  }
+  base.OnFormClosing(e);
+ }
+ public void Restore(){
+  Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
+  Activate();WindowStatus();
+ }
+ void WindowStatus(){
+  if(browser!=null&&browser.CoreWebView2!=null)
+   Send(full?"fullscreen":WindowState==FormWindowState.Maximized?"maximized":"normal");
+ }
+ void ToggleMax(){
+  if(!full)WindowState=WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;
+ }
+ [DllImport("user32.dll")] static extern bool ReleaseCapture();
+ [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr handle,int msg,IntPtr w,IntPtr l);
+ // Preserve the system sizing frame and snap behavior. WebView2 draws the caption.
+ [StructLayout(LayoutKind.Sequential)] struct Rect {public int Left,Top,Right,Bottom;}
+ protected override void WndProc(ref Message m){
+  const int WM_NCCALCSIZE=0x83,WM_NCHITTEST=0x84,WM_SYSCOMMAND=0x112,SC_MINIMIZE=0xF020;
+  if(m.Msg==WM_SYSCOMMAND&&(m.WParam.ToInt64()&0xFFF0)==SC_MINIMIZE&&!Program.Test){
+   ToTray();m.Result=IntPtr.Zero;return;
+  }
+  if(m.Msg==WM_NCCALCSIZE&&m.WParam!=IntPtr.Zero&&FormBorderStyle==FormBorderStyle.Sizable){
+   var outer=(Rect)Marshal.PtrToStructure(m.LParam,typeof(Rect));
+   base.WndProc(ref m);
+   var client=(Rect)Marshal.PtrToStructure(m.LParam,typeof(Rect));
+   client.Top=outer.Top+Math.Max(0,client.Left-outer.Left);
+   Marshal.StructureToPtr(client,m.LParam,false);m.Result=IntPtr.Zero;return;
+  }
+  base.WndProc(ref m);
+  if(m.Msg==WM_NCHITTEST&&!full){
+   var p=PointToClient(new Point(unchecked((int)m.LParam.ToInt64())));
+   if(ClientRectangle.Contains(p))m.Result=(IntPtr)1;
+   else if(p.Y<0)m.Result=(IntPtr)(p.X<8?13:p.X>=ClientSize.Width-8?14:12);
+  }
+ }
  void Fullscreen(){
   if(!full){old=WindowState;before=old==FormWindowState.Normal?Bounds:RestoreBounds;WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.None;Bounds=Screen.FromControl(this).Bounds;}
-  else{FormBorderStyle=FormBorderStyle.Sizable;Bounds=before;WindowState=old;}full=!full;
+  else{FormBorderStyle=FormBorderStyle.Sizable;Bounds=before;WindowState=old;}full=!full;WindowStatus();
  }
  async void Start(object sender,EventArgs args){
   try{
-   var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Home,"WebData"));
+   // The first play request may come from the tray, outside the web document.
+   var options=new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+   var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Home,"WebData"),options);
    await browser.EnsureCoreWebView2Async(env);
    var core=browser.CoreWebView2;
    var music=Path.GetFullPath(Path.Combine(Application.StartupPath,"..","media","local"));
    if(Directory.Exists(music))core.SetVirtualHostNameToFolderMapping("music.tinglan.invalid",music,CoreWebView2HostResourceAccessKind.DenyCors);
    core.Settings.AreDefaultContextMenusEnabled=false;core.Settings.AreDevToolsEnabled=false;core.Settings.IsStatusBarEnabled=false;
    core.Settings.IsWebMessageEnabled=true;
+   try{core.Settings.IsNonClientRegionSupportEnabled=true;draggable=true;}catch(NotImplementedException){}
    core.NewWindowRequested+=(s,e)=>e.Handled=true;
    core.NavigationStarting+=(s,e)=>{if(e.Uri!=Origin)e.Cancel=true;};
    core.AddWebResourceRequestedFilter(Origin+"*",CoreWebView2WebResourceContext.All);
@@ -104,6 +177,14 @@ class MainWindow : Form {
     if(e.Source!=Origin)return;
     var m=json.Deserialize<MessageData>(e.TryGetWebMessageAsString());
     switch(m.type){
+     case "minimize":case "close":ToTray();break;
+     case "maximize":ToggleMax();break;
+     case "drag":
+      if(!full&&!draggable&&MouseButtons==MouseButtons.Left){
+       ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,(IntPtr)((Cursor.Position.X&65535)|(Cursor.Position.Y<<16)));
+      }break;
+     case "transport":
+      trayPlay.Text=m.running?"暂停":"播放";overlay.SetTransport(m);break;
      case "show":if(m.visible)overlay.Display();else overlay.Hide();break;
      case "score":overlay.Score=m;overlay.Render();break;
      case "skin":overlay.SetSkin(m.skin);break;
@@ -113,7 +194,7 @@ class MainWindow : Form {
      case "escape":if(full)Fullscreen();break;
     }
    };
-   core.NavigationCompleted+=delegate{Send("skin:"+overlay.Skin);Send("size:"+overlay.FontPixels);};
+   core.NavigationCompleted+=delegate{WindowStatus();if(draggable)Send("draggable");Send("skin:"+overlay.Skin);Send("size:"+overlay.FontPixels);};
    if(Program.Test){core.IsMuted=true;core.NavigationCompleted+=TestRun;}
    core.Navigate(Origin);
   }catch(Exception ex){Program.Fail(ex);}
@@ -125,31 +206,33 @@ class MainWindow : Form {
    Program.Result("Init "+await w.ExecuteScriptAsync("[location.href,document.title,A.duration,lyrics.length,!!host,!!db]"));
    Program.Result("Start "+await w.ExecuteScriptAsync("(()=>{ $('cc').click(); A.currentTime=13.95; $('play').click();return [floating,track.title]})()"));
    await System.Threading.Tasks.Task.Delay(450);
-   int first=overlay.CurrentIndex();WindowState=FormWindowState.Minimized;
+   int first=overlay.CurrentIndex();ToTray();
    await System.Threading.Tasks.Task.Delay(3000);
    int second=overlay.CurrentIndex();
    await w.ExecuteScriptAsync("A.pause(); A.currentTime=48.6");
    await System.Threading.Tasks.Task.Delay(420);
-   for(int j=0;j<6;j++){
+   for(int j=0;j<overlay.SkinCount;j++){
     overlay.SetSkin(j);
     using(var image=overlay.Preview(false))using(var hovered=overlay.Preview(true)){
-     int changed=0;
-     for(int col=0;col<image.Width;col++)for(int row=0;row<image.Height;row++){
-      if(image.GetPixel(col,row)==hovered.GetPixel(col,row))continue;
-      if(col<image.Width-36||row>=36)throw new Exception("Hover changed outside close button skin="+j+" at "+col+","+row);
-      changed++;
+     for(int button=0;button<6;button++){
+      Rectangle hit=overlay.ButtonBounds(button);var center=new Point(hit.Left+hit.Width/2,hit.Top+hit.Height/2);
+      if(overlay.ButtonAt(center)!=button||!overlay.ClientRectangle.Contains(hit))
+       throw new Exception("Control bounds: "+button);
+      int changed=0;
+      for(int col=hit.Left;col<hit.Right;col++)for(int row=hit.Top;row<hit.Bottom;row++)
+       if(image.GetPixel(col,row)!=hovered.GetPixel(col,row))changed++;
+      if(changed<10)throw new Exception("Missing control "+button);
      }
-     if(changed<24)throw new Exception("Missing close icon");
      hovered.Save(Path.Combine(Program.Home,"Hover"+j+".png"),System.Drawing.Imaging.ImageFormat.Png);
-     if((image.GetPixel(20,image.Height/2).A==0)!=(j==1))throw new Exception("Unexpected alpha for "+j);
+     if((image.GetPixel(20,image.Height/3).A==0)!=(j==1))throw new Exception("Unexpected alpha for "+j);
      image.Save(Path.Combine(Program.Home,"Skin"+j+".png"),System.Drawing.Imaging.ImageFormat.Png);
     }
    }
-   Program.Result("6 skins rendered; transparent alpha 0; hover delta confined to top right 36x36");
-   Program.Result("Minimized "+WindowState+" overlay visible="+overlay.Visible+" topmost="+overlay.TopMost+" line "+first+" -> "+second+" at "+overlay.Millis());
-   bool ok=overlay.Visible&&overlay.TopMost&&WindowState==FormWindowState.Minimized&&first>=0&&second>first;
-   WindowState=FormWindowState.Normal;
-   await w.ExecuteScriptAsync("$('themes').click();$('lyricStyles').click();document.querySelectorAll('.skinPick')[1].click();");
+   Program.Result("9 skins rendered; hover controls and hit targets checked");
+   Program.Result("Hidden "+(!Visible)+" overlay visible="+overlay.Visible+" topmost="+overlay.TopMost+" line "+first+" -> "+second+" at "+overlay.Millis());
+   bool ok=overlay.Visible&&overlay.TopMost&&!Visible&&first>=0&&second>first;
+   Restore();
+   await w.ExecuteScriptAsync("$('lyricStyles').click();document.querySelectorAll('.skinPick')[1].click();");
    await System.Threading.Tasks.Task.Delay(280);
    ok=ok&&overlay.Skin==1;
    await w.ExecuteScriptAsync("A.pause(); $('cc').click();$('themes').click();document.querySelectorAll('.swatch')[2].click();$('add').click();");
@@ -182,9 +265,13 @@ class LyricsWindow:Form{
   VisibleChanged+=delegate{timer.Enabled=Visible;};
   MouseEnter+=delegate{hover=true;Render();};MouseLeave+=delegate{if(!moving&&!Bounds.Contains(Cursor.Position)){hover=false;Render();}};
   MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left)return;
-   if(hover&&e.X>=Width-36&&e.Y<=36){Dismiss();return;}
+   int button=ButtonAt(e.Location);
+   if(hover&&button>=0){if(button==5)Dismiss();else main.Send(commands[button]);return;}
    initial=Location;mouse=Cursor.Position;Capture=true;moving=true;};
-  MouseMove+=(s,e)=>{if(moving)Location=new Point(initial.X+Cursor.Position.X-mouse.X,initial.Y+Cursor.Position.Y-mouse.Y);};
+  MouseMove+=(s,e)=>{
+   int button=ButtonAt(e.Location);
+   if(!moving&&hot!=button){hot=button;Cursor=hot>=0?Cursors.Hand:Cursors.SizeAll;Render();}
+   if(moving)Location=new Point(initial.X+Cursor.Position.X-mouse.X,initial.Y+Cursor.Position.Y-mouse.Y);};
   MouseUp+=delegate{if(moving){moving=false;Capture=false;Adjust();Save();}};
   FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Dismiss();}};
  }
@@ -194,7 +281,8 @@ class LyricsWindow:Form{
  public void ResizeText(int inc){fontSize=Math.Max(20,Math.Min(56,fontSize+inc));Adjust();Save();main.Send("size:"+fontSize);}
  void Adjust(){
   var b=Screen.FromPoint(new Point(Left+Width/2,Top+Height/2)).WorkingArea;
-  Size=new Size(Math.Min(b.Width-12,Math.Max(540,fontSize*22)),(int)(fontSize*2.25)+42);
+  Width=Math.Min(b.Width-12,Math.Max(540,fontSize*22));
+  Height=(int)(fontSize*2.25)+42+Cell+10;
   Left=Math.Max(b.Left,Math.Min(Left,b.Right-Width));Top=Math.Max(b.Top,Math.Min(Top,b.Bottom-Height));
   Render();
  }
@@ -207,13 +295,16 @@ class LyricsWindow:Form{
   while(lo<hi){int m=(lo+hi)/2;if(a[m].start<=t)lo=m+1;else hi=m;}return lo-1;
  }
  public int Skin {get;private set;}
- readonly string[] names={"深海金","透明描边","晴空蓝","杏花笺","薄荷绿","暮光紫"};
+ readonly string[] names={"深海金","透明描边","晴空蓝","杏花笺","薄荷绿","暮光紫","樱花粉","萤火绿","琥珀橙"};
+ public int SkinCount{get{return names.Length;}}
  public int FontPixels {get{return fontSize;}}
  // Surface, original text, highlighted text, translation.
  static readonly int[,] colors={
   {0x132033,0xFFFFFF,0xFFD98D,0xCDDCF0},{0,0xFFFFFF,0xFFDC71,0xECF7FF},
   {0xECF6FF,0x193553,0x075FCC,0x375975},{0xFFF1DA,0x553129,0xB82F21,0x78513C},
-  {0xE4FAEF,0x15443D,0x01785B,0x386257},{0x2A203F,0xFEF6FF,0xEBB5FF,0xDACEF6}};
+  {0xE4FAEF,0x15443D,0x01785B,0x386257},{0x2A203F,0xFEF6FF,0xEBB5FF,0xDACEF6},
+  {0xFFF1F6,0x54253D,0xAD2258,0x83465B},{0x102F2D,0xF3FFF9,0x8DEAC3,0xCCEBDF},
+  {0x37202E,0xFFF5EE,0xFFC18E,0xF6D0BB}};
  Color Tone(int col){return Color.FromArgb(unchecked((int)0xFF000000)|colors[Skin,col]);}
  public void SetSkin(int v){
   if(v<0||v>=names.Length)return;Skin=v;
@@ -256,15 +347,85 @@ class LyricsWindow:Form{
    g.FillPath(brush,path);
   }
  }
+ bool playing,shuffle;
+ int mode,hot=-1;
+ readonly string[] commands={"shuffle","prev","play","next","loop"};
+ public void SetTransport(MessageData m){
+  playing=m.running;shuffle=m.shuffle;mode=m.mode;Render();
+ }
+ int Cell{get{return Math.Min(Width/7,Math.Max(34,Math.Min(58,fontSize+9)));}}
+ int TextHeight{get{return Height-Cell-10;}}
+ public Rectangle ButtonBounds(int index){
+  int cell=Cell;
+  if(index==5)return new Rectangle(Width-cell-4,4,cell,cell);
+  return new Rectangle((Width-5*cell)/2+index*cell,TextHeight+1,cell,cell);
+ }
+ public int ButtonAt(Point p){
+  for(int i=0;i<=5;i++)if(ButtonBounds(i).Contains(p))return i;
+  return -1;
+ }
+ void DrawControls(Graphics g){
+  int cell=Cell;
+  Color surface=Skin==1?Color.FromArgb(19,32,51):Tone(0);
+  var start=ButtonBounds(0);
+  using(var bar=new Pen(Color.FromArgb(240,surface),cell+6)){
+   bar.StartCap=bar.EndCap=LineCap.Round;
+   g.DrawLine(bar,start.X+cell/2,start.Y+cell/2,start.X+4*cell+cell/2,start.Y+cell/2);
+  }
+  for(int i=0;i<=5;i++){
+   var box=ButtonBounds(i);var state=g.Save();
+   g.TranslateTransform(box.Left+cell*.5f,box.Top+cell*.5f);g.ScaleTransform(cell/40f,cell/40f);
+   bool active=(i==0&&shuffle)||(i==4&&mode==1);
+   Color ink=i==2?surface:active?Tone(2):Tone(1);
+   if(i==2||i==5||hot==i){
+    Color fill=i==2?Tone(2):i==5?Color.FromArgb(232,surface):Color.FromArgb(28,Tone(1));
+    using(var circle=new SolidBrush(fill))g.FillEllipse(circle,-17,-17,34,34);
+    if(hot==i)using(var ring=new Pen(Tone(2),1.4f))g.DrawEllipse(ring,-18,-18,36,36);
+   }
+   using(var pen=new Pen(ink,1.8f))using(var brush=new SolidBrush(ink)){
+    pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
+    switch(i){
+     case 0:
+      g.DrawBezier(pen,-9,-6,0,-6,-2,6,9,6);
+      g.DrawBezier(pen,-9,6,-3,6,-4,4,-2,2);
+      g.DrawBezier(pen,2,-3,4,-6,6,-6,9,-6);
+      foreach(int y in new[]{-6,6})g.DrawLines(pen,new[]{new Point(6,y-3),new Point(9,y),new Point(6,y+3)});
+      if(shuffle)g.FillEllipse(brush,-1.7f,12,3.4f,3.4f);
+      break;
+     case 1:case 3:
+      if(i==1)g.ScaleTransform(-1,1);
+      g.FillPolygon(brush,new[]{new Point(-7,-7),new Point(4,0),new Point(-7,7)});
+      g.FillRectangle(brush,5,-7,3,14);break;
+     case 2:
+      if(playing){g.FillRectangle(brush,-6,-7,4,14);g.FillRectangle(brush,2,-7,4,14);}
+      else g.FillPolygon(brush,new[]{new Point(-5,-8),new Point(8,0),new Point(-5,8)});
+      break;
+     case 4:
+      for(int turn=0;turn<2;turn++){
+       if(mode==2)g.DrawLine(pen,-8,-5,8,-5);
+       else{g.DrawArc(pen,-9,-6,9,9,180,90);g.DrawLine(pen,-5,-6,8,-6);}
+       int y=mode==2?-5:-6;
+       g.DrawLines(pen,new[]{new Point(5,y-3),new Point(8,y),new Point(5,y+3)});
+       if(mode!=2)g.RotateTransform(180);else g.ScaleTransform(1,-1);
+      }
+      if(mode==1){g.DrawLine(pen,-2,-1,0,-3);g.DrawLine(pen,0,-3,0,3);}
+      break;
+     case 5:g.DrawLine(pen,-5,-5,5,5);g.DrawLine(pen,-5,5,5,-5);break;
+    }
+   }
+   g.Restore(state);
+  }
+ }
  void PaintLyrics(Graphics g){
   g.Clear(Color.Transparent);g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;g.SmoothingMode=SmoothingMode.AntiAlias;
   if(Skin!=1){
    using(var border=new GraphicsPath()){
-    int r=30;int h=Height;
+    int r=30;int h=TextHeight;
     border.AddArc(0,0,r,r,180,90);border.AddArc(Width-r,0,r,r,270,90);border.AddArc(Width-r,h-r,r,r,0,90);border.AddArc(0,h-r,r,r,90,90);border.CloseFigure();
     using(var bg=new SolidBrush(Color.FromArgb(241,Tone(0))))g.FillPath(bg,border);
    }
   }
+  if(hover)DrawControls(g);
   if(Score==null)return;
   int idx=CurrentIndex();var a=Score.lines;double now=Millis();var line=idx<0?null:a[idx];
   string text=Score.title,sub=Score.artist;bool active=false;
@@ -283,17 +444,8 @@ class LyricsWindow:Form{
   using(var soft=new SolidBrush(Tone(3))){
    fmt.FormatFlags|=StringFormatFlags.NoWrap|StringFormatFlags.MeasureTrailingSpaces;
    fmt.Alignment=StringAlignment.Center;fmt.LineAlignment=StringAlignment.Center;fmt.Trimming=StringTrimming.EllipsisCharacter;
-   if(hover){
-    float cx=Width-19,cy=19;
-    if(Skin==1)using(var hit=new SolidBrush(Color.FromArgb(1,0,0,0)))g.FillRectangle(hit,Width-33,4,28,30);
-    using(var x=new GraphicsPath()){
-     x.AddLine(cx-5,cy-5,cx+5,cy+5);x.StartFigure();x.AddLine(cx+5,cy-5,cx-5,cy+5);
-     if(Skin==1)using(var edge=new Pen(Color.FromArgb(240,14,25,48),4.2f)){edge.StartCap=edge.EndCap=LineCap.Round;g.DrawPath(edge,x);}
-     using(var pen=new Pen(Tone(1),1.8f)){pen.StartCap=pen.EndCap=LineCap.Round;g.DrawPath(pen,x);}
-    }
-   }
-   float y=String.IsNullOrEmpty(sub)?Height*.50f:Height*.36f;
-   float w=g.MeasureString(text,font,100000,fmt).Width,scale=Math.Min(1f,(Width-86f)/Math.Max(1,w));
+   float y=String.IsNullOrEmpty(sub)?TextHeight*.50f:TextHeight*.36f;
+   float w=g.MeasureString(text,font,100000,fmt).Width,scale=Math.Min(1f,(Width-2*Cell-16f)/Math.Max(1,w));
    var state=g.Save();g.TranslateTransform(Width*.5f,y);g.ScaleTransform(scale,scale);
    DrawText(g,text,font,ink,0,0,fmt,true);
    if(active&&line.words!=null&&line.words.Length>0){
@@ -311,7 +463,7 @@ class LyricsWindow:Form{
    g.Restore(state);
    if(!String.IsNullOrEmpty(sub)){
     float length=g.MeasureString(sub,subtitle,100000,fmt).Width;
-    float ratio=Math.Min(1f,(Width-34f)/Math.Max(1,length));g.TranslateTransform(Width*.5f,Height*.72f);g.ScaleTransform(ratio,ratio);
+    float ratio=Math.Min(1f,(Width-34f)/Math.Max(1,length));g.TranslateTransform(Width*.5f,TextHeight*.72f);g.ScaleTransform(ratio,ratio);
     DrawText(g,sub,subtitle,soft,0,0,fmt,true);
    }
   }

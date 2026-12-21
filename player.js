@@ -1,4 +1,4 @@
-let prefs={last:'demo',favs:[],lists:[],shuffle:false,mode:0,speed:1,vol:.8,space:!matchMedia('(prefers-reduced-motion:reduce)').matches,kana:true,trans:true};
+let prefs={artById:{},last:'demo',favs:[],lists:[],shuffle:false,mode:0,speed:1,vol:.8,space:!matchMedia('(prefers-reduced-motion:reduce)').matches,kana:true,trans:true};
 try{Object.assign(prefs,JSON.parse(localStorage.tinglan2||'{}'))}catch{}
 function save(){try{localStorage.tinglan2=JSON.stringify(prefs)}catch{toast('浏览器限制了本地保存，请导出歌词备份')}}
 const demo={id:'demo',...assets.demo,wave:assets.wave,raw:JSON.stringify(assets.lyrics,null,2),offset:0,...prefs.demo};
@@ -23,22 +23,51 @@ function favorite(id){
  save();badge();drawLibrary();toast(prefs.favs.includes(id)?'已收藏':'已取消收藏')
 }
 function badge(){const b=prefs.favs.includes(track.id);on('fav',b);$('fav').title=b?'取消收藏':'收藏';$('fav').setAttribute('aria-label',$('fav').title)}
-const blankCover='data:image/svg+xml,'+encodeURIComponent(
- '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="#365777"/><circle cx="150" cy="150" r="112" fill="#142a43"/><circle cx="150" cy="150" r="97" stroke="#34516d" fill="none"/><circle cx="150" cy="150" r="43" fill="#efbc74"/><circle cx="150" cy="150" r="9" fill="#142a43"/></svg>');
-function originalArt(t){
- if(t===demo)return assets.demoCover;
- return t?.coverPath?mediaURL(t.coverPath):blankCover
+// Give unillustrated tracks a stable record label without writing image files.
+function recordLabel(t){
+ const title=t?.title||'听澜',chars=Array.from(title);
+ const hue=chars.reduce((h,c)=>(h*31+c.codePointAt(0))%360,150);
+ const text=el('span','',chars.slice(0,14).join('')+(chars.length>14?'…':'')).innerHTML;
+ return 'data:image/svg+xml,'+encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+   <defs><linearGradient id="bg" x2=".6" y2="1"><stop stop-color="hsl(${hue},58%,51%)"/><stop offset="1" stop-color="hsl(${(hue+40)%360},46%,21%)"/></linearGradient></defs>
+   <rect width="300" height="300" fill="url(#bg)"/>
+   <circle cx="150" cy="126" r="94" fill="#10182b"/>
+   <g fill="none" stroke="#fff" opacity=".13">${[53,59,66,76,79,84,90].map(r=>`<circle cx="150" cy="126" r="${r}"/>`).join('')}</g>
+   <circle cx="150" cy="126" r="39" fill="hsl(${hue},80%,79%)"/><circle cx="150" cy="126" r="7" fill="#121728"/>
+   <text x="150" y="264" text-anchor="middle" font-family="sans-serif" font-weight="bold" fill="white" font-size="${Math.min(23,255/Math.max(1,Math.min(15,chars.length)))}">${text}</text>
+  </svg>`)
 }
+const blankCover=recordLabel();
+const demoPaths=['harbor.jpg',...Object.keys(assets.demoExtras||{})];
+const folderTrack=t=>t===demo||local.has(t?.id);
+const artPaths=t=>t===demo?demoPaths:t?.coverPaths||[];
+function originalArt(t){
+ const paths=artPaths(t),saved=prefs.artById[t?.id];
+ const path=paths.includes(saved)?saved:paths[0];
+ if(t===demo)return path==='harbor.jpg'?assets.demoCover:assets.demoExtras[path];
+ return path?mediaURL(path):recordLabel(t)
+}
+function currentArt(t){return folderTrack(t)?originalArt(t):t.cover||recordLabel(t)}
 function showArt(img,src){
  img.onerror=()=>{img.onerror=null;img.src=blankCover};
  img.src=src
 }
 function artwork(){
- const src=track.cover||originalArt(track);
+ const src=currentArt(track);
+ const title=folderTrack(track)?'切换同目录封面 · '+artPaths(track).length+' 张':'已导入的封面';
+ $('picture').title=title;$('picture').setAttribute('aria-label',title);
  showArt($('cover'),src);
  $('scene').style.setProperty('--back','url("'+src+'")')
 }
-$('picture').onclick=()=>editor(track);
+$('picture').onclick=()=>{
+ if(!folderTrack(track))return toast('手动导入的歌曲请通过编辑按钮管理封面');
+ const paths=artPaths(track);
+ if(paths.length<2)return toast('请在歌曲同一目录添加图片，然后重新构建曲库');
+ const index=(Math.max(0,paths.indexOf(prefs.artById[track.id]))+1)%paths.length;
+ prefs.artById[track.id]=paths[index];save();artwork();drawLibrary();
+ toast('封面 '+(index+1)+' / '+paths.length)
+};
 $('fav').onclick=()=>favorite(track.id);$('toList').onclick=()=>chooseList(track.id);$('edit').onclick=()=>editor(track);
 async function play(){try{await A.play()}catch(e){if(e.name!=='AbortError')toast('无法播放，请检查音频格式或再次点击播放')}}
 function mediaURL(path){
@@ -68,11 +97,21 @@ function move(d,ended=false){
   if(ended&&prefs.mode===2&&idx===q.length-1){A.pause();A.currentTime=0;return}
   id=q[(idx+d+q.length)%q.length]
  }
- if(id===track.id){A.currentTime=0;play()}else select(id,true)
+ if(id===track.id){A.currentTime=0;play()}else{
+  if(ended){
+   const choices=Object.keys(themes).filter(key=>key!==prefs.theme);
+   theme(choices[Math.floor(Math.random()*choices.length)])
+  }
+  select(id,true)
+ }
 }
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('play').onclick=()=>A.paused?play():A.pause();
 A.onended=()=>move(1,true);
+function transport(){
+ sendHost({type:'transport',running:!A.paused&&!A.ended,shuffle:prefs.shuffle,mode:prefs.mode})
+}
 function markPlay(){
+ transport();
  let go=!A.paused;icon('play',go?'pause':'play',go?'暂停':'播放');document.body.classList.toggle('playing',go);
  cancelAnimationFrame(timer);if(go)frame();else update()
 }
@@ -88,6 +127,7 @@ A.onloadedmetadata=()=>{
 };
 A.onerror=()=>toast(local.has(track.id)?'请检查本地音频路径和格式，移动后请重新构建曲库':'无法解码这首歌，请尝试 MP3 或 WAV');
 function controls(){
+ transport();
  on('shuffle',prefs.shuffle);const mode=['列表循环','单曲循环','顺序播放'][prefs.mode];
  icon('loop',['loop','one','order'][prefs.mode],mode);on('loop',prefs.mode===1);
  $('speed').textContent=prefs.speed+'×';$('speed').title='播放速度';A.playbackRate=prefs.speed;A.volume=prefs.vol;$('volume').value=prefs.vol;
@@ -153,7 +193,7 @@ function drawLibrary(){
 }
 function row(t,q,isQueue){
  let r=el('div','row'),b=btn(t.title,null,()=>{closePanel();page(false);select(t.id,true,q)},'song'+(track===t?' on':''));
- b.replaceChildren();let image=el('img');image.loading='lazy';showArt(image,t.cover||originalArt(t));image.alt='';let info=el('div','cut');info.append(el('strong','',t.title),el('small','',t.artist));b.append(image,info);r.append(b,el('time','',t.duration?clock(t.duration):'--:--'));
+ b.replaceChildren();let image=el('img');image.loading='lazy';showArt(image,currentArt(t));image.alt='';let info=el('div','cut');info.append(el('strong','',t.title),el('small','',t.artist));b.append(image,info);r.append(b,el('time','',t.duration?clock(t.duration):'--:--'));
  if(!isQueue)r.append(btn('收藏','heart',()=>favorite(t.id),'heart'+(prefs.favs.includes(t.id)?' on':'')),btn('添加到歌单','addlist',()=>chooseList(t.id)),btn('更多','more',()=>more(t)));
  return r
 }

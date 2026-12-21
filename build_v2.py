@@ -2,7 +2,7 @@
 import json, base64, sys, subprocess, zipfile, os
 from pathlib import Path
 from urllib.parse import unquote
-from library import DEMO, LOCAL, local_tracks, read
+from library import DEMO, LOCAL, IMAGES, local_tracks, read
 p=Path(__file__).resolve().parent
 os.chdir(p)
 portable='--portable' in sys.argv
@@ -20,16 +20,20 @@ bundle = {
     'lyrics': json.loads(read(DEMO/'lyrics.json')),
     'local': songs,
 }
+image_types = {'.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.png':'image/png'}
+if '--demo-only' not in sys.argv:
+    bundle['demoExtras'] = {file.name:data(file, image_types[file.suffix.lower()])
+                            for file in sorted(DEMO.iterdir())
+                            if file.suffix.lower() in IMAGES and file.name.lower() != 'harbor.jpg'
+                            and file.is_file() and not file.is_symlink()}
 if portable:
     types = {'.mp3':'audio/mpeg', '.m4a':'audio/mp4', '.aac':'audio/aac',
              '.wav':'audio/wav', '.flac':'audio/flac', '.ogg':'audio/ogg',
              '.oga':'audio/ogg', '.opus':'audio/ogg', '.weba':'audio/webm',
-             '.webm':'audio/webm', '.jpg':'image/jpeg', '.jpeg':'image/jpeg',
-             '.webp':'image/webp', '.png':'image/png'}
+             '.webm':'audio/webm', **image_types}
     embedded = {}
     for song in songs:
-        for key in ('path', 'coverPath'):
-            url = song.get(key)
+        for url in [song['path'], *song['coverPaths']]:
             if url and url not in embedded:
                 file = LOCAL / unquote(url)
                 embedded[url] = data(file, types[file.suffix.lower()])

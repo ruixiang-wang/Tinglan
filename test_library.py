@@ -41,21 +41,32 @@ class LibraryTests(unittest.TestCase):
         for name in ("夏 #1.mp3", "art.png"):
             (self.root / name).touch()
         def cover():
-            return next(local_tracks(self.root)).get("coverPath")
+            return next(local_tracks(self.root))["coverPaths"][0]
         self.assertEqual(cover(), "art.png")
         (self.root / "other.jpeg").touch()
-        self.assertIsNone(cover())
+        self.assertEqual(next(local_tracks(self.root))["coverPaths"], ["art.png", "other.jpeg"])
         (self.root / "Cover.WEBP").touch()
         self.assertEqual(cover(), "Cover.WEBP")
         (self.root / "夏 #1.JPG").touch()
         self.assertEqual(cover(), "%E5%A4%8F%20%231.JPG")
 
+    def test_cover_boundaries(self):
+        for directory in ("a", "b"):
+            folder = self.root / directory
+            folder.mkdir()
+            for name in ("song.mp3", "cover.png", "02 #.webp", "song.JPG"):
+                (folder / name).touch()
+        (self.root / "elsewhere.jpg").touch()
+        for song, folder in zip(local_tracks(self.root), ("a", "b"), strict=True):
+            self.assertEqual(song["coverPaths"], [folder + suffix for suffix in
+                             ("/song.JPG", "/cover.png", "/02%20%23.webp")])
+
     def test_multiple_tracks_dont_share_covers(self):
         for name in ("a.mp3", "b.ogg", "a.jpeg", "cover.jpg"):
             (self.root / name).touch()
         a, b = local_tracks(self.root)
-        self.assertEqual(a["coverPath"], "a.jpeg")
-        self.assertNotIn("coverPath", b)
+        self.assertEqual(a["coverPaths"], ["a.jpeg"])
+        self.assertEqual(b["coverPaths"], [])
 
     def test_no_shared_lyrics_for_multiple_files(self):
         for name in ["one.m4a", "two.flac", "ignored.jpg", "lyrics.json"]:

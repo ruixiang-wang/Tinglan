@@ -1,4 +1,4 @@
-.skinGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 8px}.skinPick{flex-direction:column;border:1px solid var(--line);padding:6px 6px 9px;gap:6px}.skinPick[aria-pressed=true]{border-color:var(--gold)}.skinPick>span{display:flex;align-items:center;justify-content:center}.skinPick svg{margin-left:6px;width:16px;height:16px;color:var(--gold)}.skinExample{width:100%;min-height:70px;font-weight:700;font-size:22px;border-radius:8px;letter-spacing:.04em}.skinExample.glass{background:conic-gradient(#96a8bb 0 25%,#dae3f0 0 50%,#96a8bb 0 75%,#dae3f0 0) 0/24px 24px;text-shadow:0 1px 3px #142333;-webkit-text-stroke:2.8px #132033;paint-order:stroke fill}.skinJump{margin-top:15px;padding:10px 15px;width:100%;border:1px solid var(--line);background:var(--nav);color:var(--gold);font-weight:600}.skinJump svg{width:19px}
+.skinGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 8px}.skinPick{flex-direction:column;border:1px solid var(--line);padding:6px 6px 9px;gap:6px}.skinPick[aria-pressed=true]{border-color:var(--gold)}.skinPick>span{display:flex;align-items:center;justify-content:center}.skinPick svg{margin-left:6px;width:16px;height:16px;color:var(--gold)}.skinExample{width:100%;min-height:70px;font-weight:700;font-size:22px;border-radius:8px;letter-spacing:.04em}.skinExample.glass{background:conic-gradient(#96a8bb 0 25%,#dae3f0 0 50%,#96a8bb 0 75%,#dae3f0 0) 0/24px 24px;text-shadow:0 1px 3px #142333;-webkit-text-stroke:2.8px #132033;paint-order:stroke fill}
 body{--panel:#152d44;--muted:#c8d8e6;--ink:#17283b;--field:#081a3066;--waves:#c5d6ec7a;--nav:#04192b40;--hot:#ffda91;--panel2:#ffffff16}
 body.light{color-scheme:light;--soft:#425d73;--muted:#4b6377;--line:#27445c29;--pale:#193e6810;--field:#ffffffb8;--ink:white;--nav:#26466a0e;--panel:#f6faff;--panel2:#ffffffaf;--waves:#31567664;color:#183453;background:#eff8ff}
 body[data-theme=sand]{--panel:#fff9f4;--muted:#825b4e;--soft:#7b554e;--waves:#88493268;color:#572e25;background:#fff3da}
@@ -59,3 +59,40 @@ summary{cursor:pointer;width:fit-content}.offsetRow{margin-top:6px;display:flex;
 @media(max-width:355px){.brand svg{display:none}#app{padding-inline:2vw}nav button{padding:0 8px}}
 .artBox{display:flex;align-items:center;gap:12px;padding:12px 0 0;margin-top:5px}.artBox img{width:60px;height:60px;display:block;border-radius:10px;object-fit:cover;box-shadow:0 2px 8px #10233016}.artBox .metaArt{flex:1;min-width:0}.metaArt strong{font-size:14px;font-weight:600}.metaArt small{display:block;color:var(--muted);font-size:12px;margin-top:4px}.artBox .minor{padding:3px}.artBox #artRemove{font-weight:400;color:var(--muted)}#crop{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin:9px 0 0}#shift{flex:1}.artBox+#crop+.sect{margin-top:14px}.dropbox{min-height:84px;padding:16px}.dropbox small{font-size:12px}#advanced{margin-top:10px}#source textarea+.hint{margin-top:7px}@media(max-width:500px){.artBox{gap:8px;flex-wrap:wrap}.artBox img{width:48px;height:48px}.metaArt small{font-size:11px}.artBox .minor{font-size:12px}.artBox .metaArt{min-width:108px}.dropbox small{white-space:normal}.artBox #artRemove{padding:0}}
 
+
+body[data-theme=rose]{--panel:#fffbfc;--soft:#784961;--muted:#89556e;--waves:#94375869;color:#50233b;background:#f9e6f0}
+body[data-theme=pine]{--panel:#143632;--soft:#d0ece2;--muted:#bcdcd1;--waves:#a1e8d283}
+body[data-theme=ember]{--panel:#351f31;--soft:#ffe4d7;--muted:#e9c4bb;--waves:#ffceae87}
+body[data-theme=rose] #scene{background:radial-gradient(ellipse at 73% 36%,#fffafa,transparent 64%),linear-gradient(145deg,#f0abc4,#ffedf3 58%,#dfc3e5)}
+body[data-theme=pine] #scene{background:radial-gradient(ellipse at 20% 30%,#266457,transparent 62%),linear-gradient(140deg,#133e40,#091e27)}
+body[data-theme=ember] #scene{background:radial-gradient(ellipse at 13% 12%,#8e4651,transparent 67%),linear-gradient(150deg,#532743,#221c30)}
+:is([data-theme=pine],[data-theme=ember]) #scene:before{opacity:.13}
+:is([data-theme=pine],[data-theme=ember]) #scene:after{display:none}
+#swatches{grid-template-columns:repeat(2,minmax(0,1fr))}
+.swatch{padding:9px;gap:10px;border-radius:14px;text-align:left}
+.swatch>svg{width:17px}.sw{width:46px;height:46px;flex:none;border:1px solid #0001}
+.swLabel{display:grid}.swLabel small{font-size:12px;margin:0}
+.skinGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.skinExample{min-height:56px;font-size:19px}.skinPick{font-size:13px}
+#panel:has(#skins) .offsetRow{justify-content:center;gap:15px;margin:0 0 14px}
+#panel:has(#skins) .hint{font-size:13px}
+#lyricStyles{color:inherit}#lyricStyles svg{width:20px}
+#titlebar{display:flex;align-items:center;height:30px;user-select:none;color:var(--soft)}
+#titlebar.draggable{-webkit-app-region:drag;app-region:drag}
+.windowTitle{padding-inline:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;letter-spacing:.03em;flex:1}
+#titlebar button{-webkit-app-region:no-drag;app-region:no-drag;min-height:30px;width:46px;border-radius:0}
+#titlebar button svg{width:16px;height:16px;stroke-width:1.55}
+#titlebar button:last-child:hover{background:#c93740;color:white}
+#titlebar:not([hidden])~#app{height:calc(100dvh - 30px)}
+@media(min-width:591px) and (orientation:landscape){
+ #titlebar:not([hidden])~#app{--size:min(29vw,44dvh,calc(100dvh - 255px))}
+}
+@media(max-width:1190px){#lyricStyles{min-width:32px}#cc span{display:none}.tools #cc{width:38px;padding:0}}
+@media(max-height:590px){
+ dialog:has(#skins,#swatches){padding:14px 20px}dialog:has(#skins,#swatches) .bar{margin-bottom:5px}
+ #panel:has(#skins,#swatches) .hint:not(small){margin:4px 0 9px}
+ .skinGrid,#swatches{margin-top:8px;gap:7px}.skinExample{min-height:39px}.skinPick{gap:3px;padding:4px}
+ .swatch{padding:6px 9px}.sw{height:38px}
+}
+@media(max-width:500px){.swLabel small{display:none}.swatch{gap:5px;padding:6px}.sw{width:32px;height:37px}.skinGrid{grid-template-columns:1fr 1fr}#panel:has(#skins) .offsetRow{gap:6px}}
+@media(max-width:460px){#titlebar~#app .tools button{padding:0;min-width:26px;width:28px;height:30px;min-height:30px}#titlebar~#app .tools{gap:1px}#titlebar~#app .brand svg{display:none}}

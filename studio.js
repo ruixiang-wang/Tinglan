@@ -5,7 +5,10 @@ const themes={
  sand:['杏桃','暖杏与珊瑚','#fff4db','#ffcebd','#b94329'],
  mint:['青瓷','薄荷与湖绿','#f2fbef','#99dfd2','#006b60'],
  blue:['深海','靛蓝与浅金','#234764','#101c34','#ffda91'],
- plum:['暮紫','紫藤与月光','#61517b','#201d39','#f0c8ff']
+ plum:['暮紫','紫藤与月光','#61517b','#201d39','#f0c8ff'],
+ rose:['樱雨','樱粉与莓红','#fff1f7','#efadca','#a32c59'],
+ pine:['松林','墨绿与萤光','#226058','#0b242a','#8deac3'],
+ ember:['晚霞','绛红与橙金','#874358','#301f36','#ffc18e']
 };
 Object.assign(paths,{
  palette:'M12 3a9 9 0 1 0 0 18c3 0 3-2 2-3s-1-4 2-4h2c5 0 4-11-6-11ZM7 10h.2M10 7h.2M15 7h.2M18 10h.2',
@@ -16,7 +19,7 @@ Object.assign(paths,{
 function theme(id){
  if(!Object.hasOwn(themes,id))id='mist';
  prefs.theme=id;document.body.dataset.theme=id;
- document.body.classList.toggle('light',['mist','mint','sand'].includes(id));
+ document.body.classList.toggle('light',['mist','mint','sand','rose'].includes(id));
  document.querySelector('meta[name=theme-color]').content=themes[id][2];
  document.documentElement.style.setProperty('--gold',themes[id][4]);prevWidth=-1;
  if(track)drawWave(A.currentTime/track.duration||0);
@@ -25,7 +28,9 @@ let selectedSkin=1,lyricSize=34;
 const lyricStyles=[
  ['深海金','#132033','#FFFFFF','#FFD98D'],['透明描边','transparent','#FFFFFF','#FFDC71'],
  ['晴空蓝','#ECF6FF','#193553','#075FCC'],['杏花笺','#FFF1DA','#553129','#B82F21'],
- ['薄荷绿','#E4FAEF','#15443D','#01785B'],['暮光紫','#2A203F','#FEF6FF','#EBB5FF']
+ ['薄荷绿','#E4FAEF','#15443D','#01785B'],['暮光紫','#2A203F','#FEF6FF','#EBB5FF'],
+ ['樱花粉','#FFF1F6','#54253D','#AD2258'],['萤火绿','#102F2D','#F3FFF9','#8DEAC3'],
+ ['琥珀橙','#37202E','#FFF5EE','#FFC18E']
 ];
 function skinMenu(){
  const p=modal('桌面歌词皮肤','<p class="hint">选择后独立保存，不影响主窗口。透明款只显示带描边的歌词和译文。</p><div class="skinGrid" id="skins"></div>');
@@ -40,18 +45,14 @@ function skinMenu(){
  });
  const controls=el('div','offsetRow'),display=el('span','',lyricSize+' px');display.id='lyricSize';
  controls.append(el('b','','歌词字号'),btn('缩小',null,()=>sendHost({type:'size',skin:-1}),'pill'),display,btn('放大',null,()=>sendHost({type:'size',skin:1}),'pill'));
- p.append(controls,btn('返回主窗口主题',null,themeMenu,'minor'))
+ p.prepend(controls)
 }
 function themeMenu(){
- const p=modal('背景主题','<p class="hint">选择喜欢的配色，播放器会记住你的选择。</p><div id="swatches"></div>');
- if(host){
-  let b=btn('桌面歌词皮肤  ·  '+lyricStyles[selectedSkin][0],'captions',skinMenu,'skinJump',true);
-  b.id='lyricStyles';$('swatches').before(b)
- }
+ modal('背景主题','<p class="hint">自动播放下一首时，会随机换成另一种配色。</p><div id="swatches"></div>');
  for(let [id,[title,desc,a,b,accent]] of Object.entries(themes)){
   let item=btn(title,null,()=>{theme(id);save();closePanel();toast('已切换为「'+title+'」')},'swatch');
   item.replaceChildren();let pic=el('span','sw');pic.style.cssText='background:linear-gradient(135deg,'+a+','+b+');color:'+accent;
-  pic.innerHTML=svg('music');item.append(pic,el('b','',title),el('small','hint',desc));item.setAttribute('aria-pressed',id===prefs.theme);
+  pic.innerHTML=svg('music');const label=el('span','swLabel');label.append(el('b','',title),el('small','hint',desc));item.append(pic,label);item.setAttribute('aria-pressed',id===prefs.theme);
   if(prefs.theme===id)item.insertAdjacentHTML('beforeend',svg('check'));$('swatches').append(item)
  }
 }
@@ -71,16 +72,45 @@ function syncTime(){
  if(!floating)return;
  sendHost({type:'clock',ms:A.currentTime*1000+(track.offset||0),running:!A.paused&&!A.ended&&!A.seeking&&A.readyState>=3,rate:A.playbackRate})
 }
+function installTitleBar(){
+ Object.assign(paths,{
+  minimize:'M4 12h16',maximize:'M5 5h14v14H5z',
+  restore:'M8 8V4h12v12h-4M4 8h12v12H4z'
+ });
+ const bar=el('div');bar.id='titlebar';
+ const label=el('div','windowTitle',document.title);
+ new MutationObserver(()=>label.textContent=document.title).observe(document.querySelector('title'),{childList:true});
+ const control=(name,path,type)=>btn(name,path,()=>sendHost({type}));
+ const max=control('最大化','maximize','maximize');max.id='maximize';
+ bar.append(label,control('最小化到托盘','minimize','minimize'),max,control('收起到托盘 · 右键托盘图标可退出','close','close'));
+ document.body.prepend(bar);
+ // Older WebView2 versions need a native caption drag fallback.
+ bar.onmousedown=e=>{
+  if(!bar.classList.contains('draggable')&&e.button===0&&!e.target.closest('button'))
+   sendHost({type:e.detail===2?'maximize':'drag'})
+ };
+ host.addEventListener('message',e=>{
+  if(e.data==='draggable')bar.classList.add('draggable');
+  if(['normal','maximized','fullscreen'].includes(e.data)){
+   bar.hidden=e.data==='fullscreen';
+   icon('maximize',e.data==='maximized'?'restore':'maximize',e.data==='maximized'?'还原':'最大化');
+   icon('full','expand',bar.hidden?'退出全屏':'全屏')
+  }
+ })
+}
 if(host){
+ installTitleBar();
+ paths.skin='M4 5h16v4H4zM7 12h10v2l-3 2v4h-4v-4l-3-2z';
+ const skins=btn('桌面歌词皮肤与字号','skin',skinMenu,'toolbtn');skins.id='lyricStyles';
+ $('add').before(skins);
  cc=btn('桌面歌词','captions',()=>{ccState(!floating);sendHost({type:'show',visible:floating});if(floating)packet()},'pill',true);
- cc.id='cc';cc.innerHTML=svg('captions')+'<span>桌面歌词</span>';$('add').before(cc);ccState(false);
+ cc.id='cc';cc.innerHTML=svg('captions')+'<span>桌面歌词</span>';skins.before(cc);ccState(false);
  host.addEventListener('message',e=>{
   if(/^size:\d+$/.test(e.data)){lyricSize=Number(e.data.slice(5));if($('lyricSize'))$('lyricSize').textContent=lyricSize+' px'}
-  if(/^skin:[0-5]$/.test(e.data))selectedSkin=Number(e.data.slice(-1));
+  if(/^skin:[0-8]$/.test(e.data))selectedSkin=Number(e.data.slice(-1));
   if(e.data==='hidden')ccState(false);
-  if(e.data==='toggle')$('play').click();
-  if(e.data==='next')$('next').click();
-  if(e.data==='prev')$('prev').click()
+  if(['prev','play','next','shuffle','loop','cc'].includes(e.data))$(e.data).click();
+  if(e.data==='toggle')$('play').click()
  });
  for(const k of ['timeupdate','playing','pause','seeking','seeked','ratechange','ended','waiting','loadeddata'])A.addEventListener(k,syncTime);
  $('trans').addEventListener('click',packet);
@@ -166,7 +196,7 @@ async function tags(file){
 }
 function studio(t,files){
  const fresh=!t;
- const p=modal(fresh?'导入音乐':t===demo?'封面与歌词':'编辑歌曲',
+ const p=modal(fresh?'导入音乐':t===demo?'编辑歌词':'编辑歌曲',
  (fresh?dropHTML:t===demo?'':'<div class="two"><label>歌名<input id="trackName" maxlength="150"></label><label>歌手<input id="singer" maxlength="90"></label></div>')+
  '<div class="artBox" id="artBox"><input id="artInput" type="file" accept="image/png,image/jpeg,image/webp,.jpg,.jpeg,.png,.webp" hidden><button id="artPreview" title="选择封面"><img id="artThumb" alt="封面预览"></button><div class="metaArt"><strong id="artTitle"></strong><small id="artHint"></small></div><button id="artPick" class="minor"></button><button id="artRemove" class="minor">移除</button></div><label id="crop" hidden><span id="shiftLabel"></span><input id="shift" type="range" min="0" max="100" value="50"></label>'+
  '<div class="sect">歌词 <small>可选</small></div><div class="tabs" id="modes"></div>'+
@@ -174,7 +204,7 @@ function studio(t,files){
  '<details id="advanced"><summary>时间校准与导出</summary><div class="offsetRow"><span>提前显示（毫秒）<small>负数为延后</small></span><input id="offset" aria-label="字幕偏移量" type="number" step="10" value="0"></div><div id="opts"></div></details>'+
  '<div class="actions" id="actions"></div>');
  let mode=t?.raw?'keep':'none',audioFile=null,duration=t?.duration||0,fileRaw='',pasted='',filename='',loadId=0;
- const artEdit=coverEditor(t);$('artInput').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
+ const artEdit=folderTrack(t)?null:coverEditor(t);$('artBox').hidden=!artEdit;$('artInput').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
  let activeLoads=0;
  const error=s=>$('err')&&($('err').textContent=s);
  const draft=()=>mode==='none'?'':mode==='keep'?t.raw:mode==='file'?fileRaw:$('text').value.trim();
@@ -214,6 +244,7 @@ function studio(t,files){
  }
  async function loadFiles(list){
   const all=Array.from(list),subs=all.filter(f=>/\.(lrc|srt|txt|vtt|json)$/i.test(f.name)),pics=all.filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)||f.type.startsWith('image/')),songs=all.filter(f=>!subs.includes(f)&&!pics.includes(f));
+  if(!artEdit&&pics.length)return error('请将封面放入歌曲目录后重新构建。');
   if(songs.length>1||pics.length>1||subs.length>1||(!fresh&&songs.length))return error(fresh?'每次可导入一首歌、一张封面和一份字幕。':'此处可更换封面和字幕。');
   if(!all.length)return;
   const id=++loadId;activeLoads++;submit.disabled=true;error('');
@@ -256,10 +287,9 @@ function studio(t,files){
    let raw=draft(),ls=parse(raw,duration),offset=mode==='none'?0:Number($('offset').value)||0;
    if(mode!=='none'&&!ls.length)throw Error('请选择字幕或输入歌词，也可以切换到“'+modes.none+'”。');
    if(Math.abs(offset)>=duration*1000)throw Error('时间偏移不能超过歌曲时长。');
-   const cover=artEdit.value();
+   const cover=artEdit?.value();
    if(t===demo){
-    if(cover!==(t.cover||'')){if(cover)await storeSong('put',{id:'_art_demo',cover});else await storeSong('delete','_art_demo')}
-    t.cover=cover;t.raw=raw;t.offset=offset;await persist(t)
+    t.raw=raw;t.offset=offset;await persist(t)
    }
    else{
     const data={id:t?.id||crypto.randomUUID(),title:$('trackName').value.trim()||'未命名',artist:$('singer').value.trim()||'本地音乐',...(local.has(t?.id)?{}:{blob:t?.blob||audioFile,duration}),raw,offset,cover};
@@ -302,7 +332,7 @@ async function init(){
  try{
   await openDB();
   for(const item of await storeSong('getAll')){
-   if(item.id==='_art_demo')demo.cover=item.cover;
+   if(item.id==='_art_demo')continue;
    else if(item.id.startsWith('local:')){
     const song=local.get(item.id);
     if(song)Object.assign(song,item)

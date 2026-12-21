@@ -16,17 +16,14 @@ def read(path):
     return Path(path).read_text(encoding="utf-8-sig")
 
 
-def cover_for(path, images, single):
-    """Prefer an exact song name, then a generic cover in a one-song folder."""
-    stems = [path.stem.casefold()]
-    if single:
-        stems.append("cover")
-    for stem in stems:
-        for ext in IMAGES:
-            if (stem, ext) in images:
-                return images[stem, ext]
-    if single and len(images) == 1:
-        return next(iter(images.values()))
+def covers_for(path, images, single):
+    """Stay in this directory. In shared folders never borrow another song's art."""
+    stem = path.stem.casefold()
+    def rank(key):
+        name, ext = key
+        return (0 if name == stem else 1 if name == "cover" else 2, name, IMAGES.index(ext))
+    return [images[key] for key in sorted(images, key=rank)
+            if single or key[0] == stem]
 
 
 def local_tracks(root=LOCAL):
@@ -48,9 +45,8 @@ def local_tracks(root=LOCAL):
                         artist="本地音乐", album="", duration=0, raw="")
             # Generic companion names are unambiguous only in a single-song folder.
             single = len(audio) == 1
-            cover = cover_for(path, images, single)
-            if cover:
-                item["coverPath"] = quote(cover.relative_to(root).as_posix())
+            item["coverPaths"] = [quote(image.relative_to(root).as_posix())
+                                  for image in covers_for(path, images, single)]
             if single:
                 for name in ("track.json", "wave.json"):
                     file = folder / name
