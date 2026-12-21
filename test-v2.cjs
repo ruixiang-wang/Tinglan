@@ -31,6 +31,12 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
   await ev('fromApp("maximized")');assert.equal(await ev('$("maximize").title'),'还原');
   await ev('fromApp("fullscreen")');assert(await ev('$("titlebar").hidden'));
   await ev('fromApp("normal")');assert(await ev('!$("titlebar").hidden'));
+  await click('#closeWindow');assert(await ev('$("closeChoice").open'));
+  await shot('Close-Choice');await p.keyboard.press('Escape');assert(await ev('!$("closeChoice").open'));
+  await click('#closeWindow');await click('#keepPlaying');assert(await ev('!$("closeChoice").open && received.type==="minimize"'));
+  await click('#closeWindow');await click('#exitApp');assert(await ev('!$("closeChoice").open && received.type==="exit"'));
+  await click('#add');await ev('fromApp("ask-close");fromApp("ask-close")');
+  await click('#cancelClose');assert(await ev('$("modal").open && !$("closeChoice").open && !!$("pick")'));await click('#close');
   await ev('fromApp("shuffle")');assert(await ev('prefs.shuffle && received.shuffle'));
   await ev('fromApp("loop")');assert(await ev('!prefs.shuffle && received.mode===1'));
   await ev('fromApp("loop");fromApp("loop")');
@@ -59,11 +65,22 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
   await click('#themes');assert.equal(await p.locator('#modal #lyricStyles').count(),0);await shot('Themes-V2');await click('#close');
   await click('#lyricStyles');assert.equal(await p.locator('.skinPick').count(),9);await shot('Lyric-Skins');
   await p.locator('.skinPick').last().click();assert(await ev('received.skin===8 && prefs.theme==="mist"'));
-  await ev('fromApp("next");A.pause()');assert.equal(await ev('prefs.theme'),'mist');
-  await p.waitForFunction('A.readyState>=1&&Number.isFinite(A.duration)');const before=await ev('track.id');
+  const state=()=>ev('[track.id,document.body.dataset.theme]');
+  for(const command of ['#next','#prev','next','prev','#next']){
+   const [before,background]=await state();
+   if(command.startsWith('#'))await click(command);
+   else await p.evaluate(key=>fromApp(key),command);
+   const [after,changed]=await state();
+   assert.notEqual(after,before,command);assert.notEqual(changed,background,command);
+   assert.equal(await ev('JSON.parse(localStorage.tinglan2).theme'),changed);
+   await ev('A.pause()')
+  }
+  await p.waitForFunction('A.readyState>=1&&Number.isFinite(A.duration)');
+  const [before,background]=await state();
   await ev('A.currentTime=A.duration-.15;play()');await p.waitForFunction(id=>track.id!==id,before);
-  assert(await ev('prefs.theme!=="mist" && track.id==="demo"'));await ev('A.pause()');
-  await ev('fromApp("loop");move(1,true);A.pause()');assert(await ev('track.id==="demo" && prefs.mode===1'));
+  const replay=await state();assert.equal(replay[0],'demo');assert.notEqual(replay[1],background);
+  await ev('A.pause();fromApp("loop");move(1,true);A.pause()');
+  assert.deepEqual(await state(),replay);assert.equal(await ev('prefs.mode'),1);
   await ev('fromApp("loop");fromApp("loop")');
   await click('#library');await click('#stars');assert.equal(await p.locator('.row').count(),1);await click('#now');
   await p.setViewportSize({width:900,height:660});await click('#add');await shot('compact');await click('#close');

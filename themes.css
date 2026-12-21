@@ -104,3 +104,11 @@ body[data-theme=ember] #scene{background:radial-gradient(ellipse at 13% 12%,#8e4
 #folderRefresh svg{width:19px}
 .folderBar+#search{margin:10px 0;max-width:none}
 @media(max-height:560px){#lib:has(.folderBar){padding-block:10px}.folderBar{margin-top:4px}.folderBar+#search{margin-block:5px;padding-block:6px}}
+#closeChoice{max-width:min(92vw,420px)}
+#closeChoice .bar{margin-bottom:14px}
+.closeOption{width:100%;padding:14px 16px;justify-content:flex-start;text-align:left;gap:16px;border:1px solid var(--line);background:var(--field);border-radius:15px}
+.closeOption+.closeOption{margin-top:10px}
+.closeOption svg{color:var(--gold);width:23px;height:23px}
+.closeOption strong,.closeOption small{display:block}
+.closeOption small{margin-top:3px;color:var(--muted);font-size:13px}
+.closeOption:hover,.closeOption:focus-visible{background:color-mix(in srgb,var(--gold) 9%,var(--panel));border-color:var(--gold)}

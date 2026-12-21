@@ -32,5 +32,14 @@
 </footer></div>
 <audio id="audio" preload="metadata"></audio>
 <dialog id="modal"><div class="bar"><h2 id="caption"></h2><button id="close" data-i="close" title="关闭"></button></div><div id="panel"></div><p id="err" role="alert"></p></dialog>
+<dialog id="closeChoice" aria-labelledby="closeTitle">
+ <div class="bar"><h2 id="closeTitle">关闭听澜</h2><button id="cancelClose" data-i="close" title="取消"></button></div>
+ <button id="keepPlaying" class="closeOption" data-i="tray" autofocus>
+  <span><strong>后台运行</strong><small>收起到系统托盘，保留播放和桌面歌词</small></span>
+ </button>
+ <button id="exitApp" class="closeOption" data-i="power">
+  <span><strong>退出听澜</strong><small>停止播放并关闭所有窗口</small></span>
+ </button>
+</dialog>
 <div id="toast" role="status"></div>
 <script>const assets=__DATA__;</script><script>__JS__</script></body></html>

@@ -103,13 +103,10 @@ function move(d,ended=false){
   if(ended&&prefs.mode===2&&idx===q.length-1){A.pause();A.currentTime=0;return}
   id=q[(idx+d+q.length)%q.length]
  }
- if(id===track.id){A.currentTime=0;play()}else{
-  if(ended){
-   const choices=Object.keys(themes).filter(key=>key!==prefs.theme);
-   theme(choices[Math.floor(Math.random()*choices.length)])
-  }
-  select(id,true)
- }
+ if(id===track.id){A.currentTime=0;play();return}
+ const choices=Object.keys(themes).filter(key=>key!==prefs.theme);
+ theme(choices[Math.floor(Math.random()*choices.length)]);
+ select(id,true)
 }
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('play').onclick=()=>A.paused?play():A.pause();
 A.onended=()=>move(1,true);
@@ -148,7 +145,7 @@ $('seek').oninput=e=>{preview=-1;A.currentTime=track.duration*e.target.value/100
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('当前浏览器不支持全屏')}};
 document.onfullscreenchange=()=>icon('full','expand',document.fullscreenElement?'退出全屏':'全屏');
 document.onkeydown=e=>{
- if($('modal').open||e.target.matches('input,textarea,select')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(document.querySelector('dialog[open]')||e.target.matches('input,textarea,select')||e.ctrlKey||e.altKey||e.metaKey)return;
  if(e.code==='Space'){e.preventDefault();$('play').click()}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();A.currentTime=Math.min(track.duration,Math.max(0,A.currentTime+(e.key==='ArrowLeft'?-5:5)))}
 };

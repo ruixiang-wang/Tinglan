@@ -13,6 +13,8 @@ const paths={
  tune:'M5 3v7m0 4v7M12 3v11m0 4v3M19 3v3m0 4v11M2 10h6v4H2zM9 14h6v4H9zM16 6h6v4h-6z',
  music:'M9 17V5l12-2v12M9 17a3.5 3 0 1 1 0-.1M21 15a3.5 3 0 1 1 0-.1',
  edit:'M4 16l13-13 4 4-13 13-5 1zM14 6l4 4',more:'M5 12h.1m6.9 0h.1m6.9 0h.1',
+ tray:'M3 14l3-9h12l3 9v5H3zM3 14h5l2 2h4l2-2h5M12 2v8m-3-3 3 3 3-3',
+ power:'M12 2v9M6.5 5.5a9 9 0 1 0 11 0',
  check:'M3 12l6 6L21 5'
 };
 const $=id=>document.getElementById(id),A=$('audio'),by=(root,s)=>root.querySelectorAll(s);

@@ -48,7 +48,7 @@ function skinMenu(){
  p.prepend(controls)
 }
 function themeMenu(){
- modal('背景主题','<p class="hint">自动播放下一首时，会随机换成另一种配色。</p><div id="swatches"></div>');
+ modal('背景主题','<p class="hint">点击上一首、下一首或自动切换到另一首歌时，背景会随机换色。</p><div id="swatches"></div>');
  for(let [id,[title,desc,a,b,accent]] of Object.entries(themes)){
   let item=btn(title,null,()=>{theme(id);save();closePanel();toast('已切换为「'+title+'」')},'swatch');
   item.replaceChildren();let pic=el('span','sw');pic.style.cssText='background:linear-gradient(135deg,'+a+','+b+');color:'+accent;
@@ -82,7 +82,13 @@ function installTitleBar(){
  new MutationObserver(()=>label.textContent=document.title).observe(document.querySelector('title'),{childList:true});
  const control=(name,path,type)=>btn(name,path,()=>sendHost({type}));
  const max=control('最大化','maximize','maximize');max.id='maximize';
- bar.append(label,control('最小化到托盘','minimize','minimize'),max,control('收起到托盘 · 右键托盘图标可退出','close','close'));
+ const choice=$('closeChoice');
+ const askClose=()=>{if(!choice.open)choice.showModal()};
+ $('cancelClose').onclick=()=>choice.close();
+ $('keepPlaying').onclick=()=>{choice.close();sendHost({type:'minimize'})};
+ $('exitApp').onclick=()=>{choice.close();sendHost({type:'exit'})};
+ const close=btn('关闭窗口','close',askClose);close.id='closeWindow';
+ bar.append(label,control('最小化到托盘','minimize','minimize'),max,close);
  const edge=el('div','resizeTop');bar.append(edge);
  edge.onmousedown=e=>{e.stopPropagation();if(e.button===0)sendHost({type:'resize-top'})};
  document.body.prepend(bar);
@@ -92,6 +98,7 @@ function installTitleBar(){
    sendHost({type:e.detail===2?'maximize':'drag'})
  };
  host.addEventListener('message',e=>{
+  if(e.data==='ask-close')askClose();
   if(e.data==='draggable')bar.classList.add('draggable');
   if(['normal','maximized','fullscreen'].includes(e.data)){
    bar.hidden=e.data==='fullscreen';
@@ -102,6 +109,7 @@ function installTitleBar(){
 }
 if(host){
  installTitleBar();
+ sendHost({type:'title-ready'});
  paths.skin='M4 5h16v4H4zM7 12h10v2l-3 2v4h-4v-4l-3-2z';
  const skins=btn('桌面歌词皮肤与字号','skin',skinMenu,'toolbtn');skins.id='lyricStyles';
  $('add').before(skins);
@@ -118,7 +126,7 @@ if(host){
  $('trans').addEventListener('click',packet);
  setInterval(syncTime,400);
  const fs=$('full');fs.onclick=()=>sendHost({type:'fullscreen'});
- window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open)sendHost({type:'escape'})});
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))sendHost({type:'escape'})});
 }
 function coverEditor(t){
  let saved=t?.cover||'',pic=null,position=50,auto=false;

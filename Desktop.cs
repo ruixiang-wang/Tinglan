@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("听澜")]
 [assembly:AssemblyProduct("听澜音乐播放器")]
-[assembly:AssemblyVersion("2.4.0.0")]
+[assembly:AssemblyVersion("2.4.1.0")]
 static class Program {
  public static bool Test;
  public static string Home;
@@ -86,7 +86,7 @@ class MainWindow : Form {
  NotifyIcon tray;
  ContextMenuStrip trayMenu;
  ToolStripItem trayPlay, trayLyrics;
- bool quitting,notified,draggable;
+ bool quitting,notified,draggable,titleReady;
  void SetupTray(){
   trayMenu=new ContextMenuStrip();
   trayMenu.Items.Add("打开听澜",null,(s,e)=>Restore());
@@ -97,11 +97,12 @@ class MainWindow : Form {
   trayLyrics=trayMenu.Items.Add("桌面歌词",null,(s,e)=>Send("cc"));
   trayMenu.Opening+=(s,e)=>trayLyrics.Text=overlay.Visible?"隐藏桌面歌词":"显示桌面歌词";
   trayMenu.Items.Add(new ToolStripSeparator());
-  trayMenu.Items.Add("退出听澜",null,(s,e)=>{quitting=true;Close();});
+  trayMenu.Items.Add("退出听澜",null,(s,e)=>Quit());
   tray=new NotifyIcon{Text="听澜 · Tinglan",Icon=Icon,ContextMenuStrip=trayMenu,Visible=!Program.Test};
   tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
   tray.BalloonTipClicked+=(s,e)=>Restore();
  }
+ void Quit(){quitting=true;Close();}
  void ToTray(){
   if(quitting||!Visible)return;
   Hide();
@@ -111,8 +112,9 @@ class MainWindow : Form {
   }
  }
  protected override void OnFormClosing(FormClosingEventArgs e){
-  if(!Program.Test&&!quitting&&e.CloseReason==CloseReason.UserClosing){
-   e.Cancel=true;ToTray();return;
+  if(!Program.Test&&!quitting&&Visible&&titleReady&&e.CloseReason==CloseReason.UserClosing){
+   // Alt+F4 and the taskbar close command use the same choice as the title bar.
+   e.Cancel=true;Send("ask-close");return;
   }
   base.OnFormClosing(e);
  }
@@ -303,7 +305,9 @@ class MainWindow : Form {
        int x=PointToClient(Cursor.Position).X;
        ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)(x<12?13:x>=ClientSize.Width-12?14:12),(IntPtr)((Cursor.Position.X&65535)|(Cursor.Position.Y<<16)));
       }break;
-     case "minimize":case "close":ToTray();break;
+     case "title-ready":titleReady=true;break;
+     case "minimize":ToTray();break;
+     case "exit":BeginInvoke(new Action(Quit));break;
      case "maximize":ToggleMax();break;
      case "drag":
       if(!full&&!draggable&&MouseButtons==MouseButtons.Left){
