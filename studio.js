@@ -91,16 +91,16 @@ if(host){
 function coverEditor(t){
  let saved=t?.cover||'',pic=null,position=50,auto=false;
  const box=$('artBox'),input=$('artInput'),thumb=$('artThumb'),title=$('artTitle'),detail=$('artHint'),crop=$('crop'),shift=$('shift');
- const placeholder=assets.pics[t===demo?prefs.art:1];
+ const placeholder=originalArt(t);
  function refresh(){
   const have=!!(pic||saved);
-  thumb.src=pic?.src||saved||placeholder;
+  showArt(thumb,pic?.src||saved||placeholder);
   thumb.style.objectPosition=position+'% '+position+'%';
   $('artRemove').hidden=!have;
   $('artPick').textContent=have?'更换':'选择图片';
-  title.textContent=have?(auto?'内嵌封面':'歌曲封面'):'封面 · 可选';
+  title.textContent=have?(auto?'内嵌封面':'歌曲封面'):placeholder===blankCover?'封面 · 可选':'歌曲目录封面';
   crop.hidden=!pic||pic.width===pic.height;
-  detail.textContent=pic?pic.width+' × '+pic.height+' px'+(Math.min(pic.width,pic.height)<600?' · 小图可能模糊':'')+(crop.hidden?'':' · 可调整取景'):saved?'已保存 · 正方形':'建议 1200 × 1200 px · JPG / PNG / WebP';
+  detail.textContent=pic?pic.width+' × '+pic.height+' px'+(Math.min(pic.width,pic.height)<600?' · 小图可能模糊':'')+(crop.hidden?'':' · 可调整取景'):saved?'已保存 · 正方形':placeholder===blankCover?'建议 1200 × 1200 px · JPG / PNG / WebP':'更换后可移除自选图片，恢复原图';
   shift.value=position;
   if(!crop.hidden)$('shiftLabel').textContent=pic.width>pic.height?'左右取景':'上下取景';
  }
@@ -289,7 +289,7 @@ async function editor(t){
    const a=new Audio();
    a.onloadedmetadata=()=>resolve(a.duration);
    a.onerror=reject;
-   a.src=localURL(t)
+   a.src=mediaURL(t.path)
   })}catch{return toast('无法读取本地音频，请检查路径和格式')}
  }
  studio(t)

@@ -66,8 +66,11 @@ class MainWindow : Form {
  public MainWindow(){
   Text="听澜 · Tinglan";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   StartPosition=FormStartPosition.CenterScreen;var screen=Screen.PrimaryScreen.WorkingArea;
-  MinimumSize=new Size(Math.Min(screen.Width,780),Math.Min(screen.Height,650));
-  Size=new Size(Math.Min(1300,(int)(screen.Width*.9)),Math.Min(850,(int)(screen.Height*.93)));
+  // WebView2 lays out CSS pixels, while the DPI-aware window uses device pixels.
+  float scale;
+  using(var graphics=Graphics.FromHwnd(IntPtr.Zero))scale=graphics.DpiX/96f;
+  MinimumSize=new Size(Math.Min(screen.Width,(int)(680*scale)),Math.Min(screen.Height,(int)(435*scale)));
+  Size=new Size(Math.Min((int)(1300*scale),(int)(screen.Width*.9)),Math.Min((int)(850*scale),(int)(screen.Height*.93)));
   browser.Dock=DockStyle.Fill;browser.DefaultBackgroundColor=Color.FromArgb(231,244,255);
   Controls.Add(browser);overlay=new LyricsWindow(this);
   if(Program.Test){Opacity=0;ShowInTaskbar=false;}
@@ -93,7 +96,7 @@ class MainWindow : Form {
    core.NavigationStarting+=(s,e)=>{if(e.Uri!=Origin)e.Cancel=true;};
    core.AddWebResourceRequestedFilter(Origin+"*",CoreWebView2WebResourceContext.All);
    core.WebResourceRequested+=(s,e)=>{
-    if(e.Request.Uri==Origin)e.Response=env.CreateWebResourceResponse(new MemoryStream(Program.Bytes("player.html")),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src data: blob:; media-src data: blob: https://music.tinglan.invalid; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+    if(e.Request.Uri==Origin)e.Response=env.CreateWebResourceResponse(new MemoryStream(Program.Bytes("player.html")),200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src 'none'; img-src data: blob: https://music.tinglan.invalid; media-src data: blob: https://music.tinglan.invalid; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
     else e.Response=env.CreateWebResourceResponse(new MemoryStream(),404,"Not Found","");
    };
    core.DocumentTitleChanged+=delegate{Text=core.DocumentTitle;};

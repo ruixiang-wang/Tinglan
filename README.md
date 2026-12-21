@@ -6,6 +6,7 @@ Windows 本地音乐播放器与离线网页。支持逐字字幕、假名、翻
 | --- | --- |
 | 在 Windows 构建并启动 | 运行 `python build_v2.py`，打开 `dist\Tinglan.exe`。见 [Windows 说明](Windows说明.md) |
 | 仅构建网页 | 运行 `python build_v2.py --html`，打开 `dist/Tinglan-V2.html` |
+| 生成单文件便携版 | Windows 上运行 `python build_v2.py --portable`，使用 `dist/Tinglan-Portable.exe` 或 `dist/Tinglan-Portable.html` |
 | 交给下一位 AI 处理音乐 | [音频与同步字幕制作规范](AI-AUDIO-SPEC.md) |
 | 校验内置示例 | `python validate_media.py media/meguru-kisetsu --core --score media/meguru-kisetsu/score.txt --start 1.020 --end 203.900` |
 
@@ -24,24 +25,33 @@ Tinglan/
 ├── build_v2.py
 ├── Tinglan.cmd
 ├── media/
-│   ├── meguru-kisetsu/       # 仓库内置示例，含 めぐる季節.mp3
+│   ├── meguru-kisetsu/       # 仓库内置示例
+│   │   ├── めぐる季節.mp3
+│   │   ├── harbor.jpg       # 这首歌的封面
+│   │   └── …
 │   └── local/                # 本地曲库
 │       ├── 我的单曲/
 │       │   ├── 曲名.mp3
+│       │   ├── cover.jpg     # 这首歌的封面
 │       │   ├── track.json    # 可选，歌名、歌手、专辑、时长
 │       │   ├── lyrics.json   # 可选，逐字、假名、译文
 │       │   └── wave.json     # 可选，波形
 │       └── 我的专辑/
 │           ├── 第一首.m4a
 │           ├── 第一首.lrc
+│           ├── 第一首.png
 │           └── 第二首.flac
 └── dist/                     # 本机构建结果
 ```
 
 - 可以只放音频。支持扫描 MP3、M4A、AAC、FLAC、WAV、OGG、OGA、Opus、WebM 和 WebA，能否播放取决于浏览器解码器。没有资料时以文件名为歌名，首次加载后显示时长。
 - 同名字幕优先，按 JSON、LRC、SRT、VTT 的顺序选择，使用 UTF-8。一个目录只有一首歌时，也会识别 `lyrics.json`、`karaoke.lrc`、`line.lrc`、`bilingual.srt`，以及 `wave.json` 和 `track.json`。资料示例为 `{"title":"曲名","artist":"歌手","album":"专辑","duration":180.5}`，时长用秒。
+- **每首歌的封面**　每个歌曲文件夹里放一张 `cover.jpg`、`cover.jpeg`、`cover.png` 或 `cover.webp`，建议使用正方形图片。同名图片优先于 `cover`。单曲文件夹里仅有一张图时也可沿用原文件名。同一目录放多首时，使用与音频同名的图片，例如 `第一首.m4a` 配 `第一首.png`。缺图时使用唱片图标。
+- 新增或改名封面后请重新构建。播放器按需读取本地封面，保持原图和音频的相对路径。点击大封面可临时预览、裁剪并保存自选图，移除自选图后恢复歌曲目录里的原图。主界面、音乐库和播放队列使用同一张封面。
 - 本地歌曲以相对路径识别。移动或改名会影响收藏和歌单。播放器中的编辑保存在当前设备，不会覆盖磁盘上的歌曲包。已有编辑优先于重新构建的字幕。
 - 请保留 `dist` 和 `media` 的相对位置。Git 忽略本地歌曲和配套文件，源码压缩包也只收录示例。个人版 HTML 和 EXE 含本地文件名和歌词，勿公开上传。仅构建示例可追加 `--demo-only`。示例媒体和歌词的权利归原权利人所有。
+
+小曲库可以使用 `--portable` 将音乐、封面与字幕全部嵌入单个 EXE 或 HTML，便于复制到自己的其他电脑。只生成便携网页可运行 `python build_v2.py --portable --html`。文件越多，启动时占用的内存越大。日常维护大曲库推荐默认构建，按需从磁盘读取文件。便携版含私人媒体，请勿上传。
 
 ## 录音裁剪与逐字字幕工作流
 
@@ -49,7 +59,7 @@ Tinglan/
 
 ## 先听成品
 
-双击 `dist/Tinglan-V2.html`，用桌面 Chrome 或 Edge 打开，点击播放键。文件内含示例音频、两幅原创插画、字幕和波形，可离线使用。点封面切换插画。点歌词跳到该行，滚轮或上下滑动可以预览其他行，停下约 3 秒后会返回当前进度。
+双击 `dist/Tinglan-V2.html`，用桌面 Chrome 或 Edge 打开，点击播放键。文件内含示例音频、对应封面、字幕和波形，可离线使用。点封面可编辑封面与歌词。点歌词跳到该行，滚轮或上下滑动可以预览其他行，停下约 3 秒后会返回当前进度。
 
 - **播放**　空格切换播放，左右方向键快退或快进 5 秒。点击循环图标可在列表循环、单曲循环和顺序播放间切换。随机播放可单独开启。点击倍速可循环切换 0.5 至 2 倍速。
 - **音乐库**　点右上角「导入音乐」或手机布局的加号，选音频，按需填写歌名、歌手和歌词。爱心用于收藏，带加号的列表图标用于创建歌单或加入已有歌单。再次点已加入的歌单可移除这首歌。

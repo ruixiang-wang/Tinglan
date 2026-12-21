@@ -1,10 +1,10 @@
-let prefs={last:'demo',favs:[],lists:[],shuffle:false,mode:0,speed:1,vol:.8,space:!matchMedia('(prefers-reduced-motion:reduce)').matches,kana:true,trans:true,art:0};
+let prefs={last:'demo',favs:[],lists:[],shuffle:false,mode:0,speed:1,vol:.8,space:!matchMedia('(prefers-reduced-motion:reduce)').matches,kana:true,trans:true};
 try{Object.assign(prefs,JSON.parse(localStorage.tinglan2||'{}'))}catch{}
 function save(){try{localStorage.tinglan2=JSON.stringify(prefs)}catch{toast('浏览器限制了本地保存，请导出歌词备份')}}
 const demo={id:'demo',...assets.demo,wave:assets.wave,raw:JSON.stringify(assets.lyrics,null,2),offset:0,...prefs.demo};
 const local=new Map(assets.local.map(item=>[item.id,{...item,offset:0}]));
 let tracks=[demo,...local.values()],track=demo,queue=tracks.map(t=>t.id),db,lib='all',lastURL,historyIds=[],timer=0;
-const find=id=>local.get(id)||tracks.find(t=>t.id===id),art=t=>t.cover||assets.pics[t.id==='demo'?prefs.art:1],ids=()=>tracks.map(t=>t.id);
+const find=id=>local.get(id)||tracks.find(t=>t.id===id),ids=()=>tracks.map(t=>t.id);
 const openDB=()=>new Promise((res,rej)=>{
  let r=indexedDB.open('tinglan-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});
  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)
@@ -23,12 +23,26 @@ function favorite(id){
  save();badge();drawLibrary();toast(prefs.favs.includes(id)?'已收藏':'已取消收藏')
 }
 function badge(){const b=prefs.favs.includes(track.id);on('fav',b);$('fav').title=b?'取消收藏':'收藏';$('fav').setAttribute('aria-label',$('fav').title)}
-function artwork(){$('cover').src=art(track);$('scene').style.setProperty('--back','url("'+art(track)+'")')}
-$('picture').onclick=()=>{if(track.id!=='demo'||track.cover){editor(track);return}prefs.art=1-prefs.art;save();artwork()};
+const blankCover='data:image/svg+xml,'+encodeURIComponent(
+ '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="#365777"/><circle cx="150" cy="150" r="112" fill="#142a43"/><circle cx="150" cy="150" r="97" stroke="#34516d" fill="none"/><circle cx="150" cy="150" r="43" fill="#efbc74"/><circle cx="150" cy="150" r="9" fill="#142a43"/></svg>');
+function originalArt(t){
+ if(t===demo)return assets.demoCover;
+ return t?.coverPath?mediaURL(t.coverPath):blankCover
+}
+function showArt(img,src){
+ img.onerror=()=>{img.onerror=null;img.src=blankCover};
+ img.src=src
+}
+function artwork(){
+ const src=track.cover||originalArt(track);
+ showArt($('cover'),src);
+ $('scene').style.setProperty('--back','url("'+src+'")')
+}
+$('picture').onclick=()=>editor(track);
 $('fav').onclick=()=>favorite(track.id);$('toList').onclick=()=>chooseList(track.id);$('edit').onclick=()=>editor(track);
 async function play(){try{await A.play()}catch(e){if(e.name!=='AbortError')toast('无法播放，请检查音频格式或再次点击播放')}}
-function localURL(t){
- return (nativeApp?'https://music.tinglan.invalid/':'../media/local/')+t.path
+function mediaURL(path){
+ return assets.embedded?.[path]||(nativeApp?'https://music.tinglan.invalid/':'../media/local/')+path
 }
 function select(id,autoplay=false,newQ){
  const t=find(id);if(!t)return;
@@ -36,11 +50,11 @@ function select(id,autoplay=false,newQ){
  A.pause();if(lastURL)URL.revokeObjectURL(lastURL);lastURL=null;
  track=t;prefs.last=id;save();
  if(t===demo)A.src=assets.mp3;
- else if(local.has(id))A.src=localURL(t);
+ else if(local.has(id))A.src=mediaURL(t.path);
  else A.src=lastURL=URL.createObjectURL(t.blob);
  A.playbackRate=prefs.speed;
  $('title').textContent=t.title;$('artist').textContent=t.artist;$('album').textContent=t.album||'';
- $('picture').title=t===demo?'切换封面':'编辑歌曲';document.title=t.title+' · 听澜';artwork();badge();mount();drawLibrary();update();
+ document.title=t.title+' · 听澜';artwork();badge();mount();drawLibrary();update();
  if(autoplay)play()
 }
 function move(d,ended=false){
@@ -139,7 +153,7 @@ function drawLibrary(){
 }
 function row(t,q,isQueue){
  let r=el('div','row'),b=btn(t.title,null,()=>{closePanel();page(false);select(t.id,true,q)},'song'+(track===t?' on':''));
- b.replaceChildren();let image=el('img');image.loading='lazy';image.src=art(t);image.alt='';let info=el('div','cut');info.append(el('strong','',t.title),el('small','',t.artist));b.append(image,info);r.append(b,el('time','',t.duration?clock(t.duration):'--:--'));
+ b.replaceChildren();let image=el('img');image.loading='lazy';showArt(image,t.cover||originalArt(t));image.alt='';let info=el('div','cut');info.append(el('strong','',t.title),el('small','',t.artist));b.append(image,info);r.append(b,el('time','',t.duration?clock(t.duration):'--:--'));
  if(!isQueue)r.append(btn('收藏','heart',()=>favorite(t.id),'heart'+(prefs.favs.includes(t.id)?' on':'')),btn('添加到歌单','addlist',()=>chooseList(t.id)),btn('更多','more',()=>more(t)));
  return r
 }

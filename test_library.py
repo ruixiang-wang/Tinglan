@@ -37,6 +37,26 @@ class LibraryTests(unittest.TestCase):
         self.assertIn("lines", item["raw"])
         self.assertEqual(len(item["wave"]), 720)
 
+    def test_single_cover_priority(self):
+        for name in ("夏 #1.mp3", "art.png"):
+            (self.root / name).touch()
+        def cover():
+            return next(local_tracks(self.root)).get("coverPath")
+        self.assertEqual(cover(), "art.png")
+        (self.root / "other.jpeg").touch()
+        self.assertIsNone(cover())
+        (self.root / "Cover.WEBP").touch()
+        self.assertEqual(cover(), "Cover.WEBP")
+        (self.root / "夏 #1.JPG").touch()
+        self.assertEqual(cover(), "%E5%A4%8F%20%231.JPG")
+
+    def test_multiple_tracks_dont_share_covers(self):
+        for name in ("a.mp3", "b.ogg", "a.jpeg", "cover.jpg"):
+            (self.root / name).touch()
+        a, b = local_tracks(self.root)
+        self.assertEqual(a["coverPath"], "a.jpeg")
+        self.assertNotIn("coverPath", b)
+
     def test_no_shared_lyrics_for_multiple_files(self):
         for name in ["one.m4a", "two.flac", "ignored.jpg", "lyrics.json"]:
             (self.root / name).touch()
