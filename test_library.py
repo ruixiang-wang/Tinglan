@@ -61,6 +61,19 @@ class LibraryTests(unittest.TestCase):
         self.assertIn("lines", item["raw"])
         self.assertEqual(len(item["wave"]), 720)
 
+    def test_corrected_lyrics_beat_old_export_in_a_single_song_package(self):
+        (self.root / "music.mp3").touch()
+        for name in ("music.json", "music.lrc", "lyrics.json"):
+            (self.root / name).write_text(name, encoding="utf8")
+        song, = local_tracks(self.root)
+        self.assertEqual(song["raw"], "music.json")
+        (self.root / "score.txt").touch()
+        song, = local_tracks(self.root)
+        self.assertEqual((song["lyricsName"], song["raw"]), ("lyrics.json", "lyrics.json"))
+        (self.root / "other.mp3").touch()
+        song, other = local_tracks(self.root)
+        self.assertEqual((song["raw"], other["raw"]), ("music.json", ""))
+
     def test_single_cover_priority(self):
         for name in ("夏 #1.mp3", "art.png"):
             (self.root / name).touch()

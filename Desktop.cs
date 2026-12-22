@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("听澜")]
 [assembly:AssemblyProduct("听澜音乐播放器")]
-[assembly:AssemblyVersion("2.4.1.0")]
+[assembly:AssemblyVersion("2.4.2.0")]
 static class Program {
  public static bool Test;
  public static string Home;

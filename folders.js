@@ -1,6 +1,32 @@
 // Windows sends an index, then loads only the active song's large sidecars.
 const diskEdits=new Map(),pendingDetails=new Map();
 let resumeSong='',demoImages={},requestedRefresh=false;
+// Local edits used to snapshot raw lyrics even for a title-only change.
+// An intentional override is valid only against the source it was edited from.
+function useSourceLyrics(t,source){
+ const edit=diskEdits.get(t.id);
+ t.sourceRaw=source||'';
+ const matches=edit?.lyricsBase===t.sourceRaw ||
+  (edit?.lyricsBase===undefined&&!t.sourceRaw);
+ t.usingEdit=edit?.raw!=null&&edit.raw!==t.sourceRaw&&matches;
+ t.raw=t.usingEdit?edit.raw:t.sourceRaw
+}
+function applyLocalEdit(t){
+ const edit=diskEdits.get(t.id);
+ if(edit)for(const key of ['title','artist','offset'])if(edit[key]!=null)t[key]=edit[key];
+ if(!t.audioVersion)useSourceLyrics(t,t.sourceRaw??t.raw);
+ return t
+}
+function lyricSourceLabel(t){
+ if(t===demo)return '内置示例';
+ if(!local.has(t.id))return '导入的独立副本，未关联音乐目录';
+ const native=!!t.audioVersion,root=native?$('folderStatus')?.title:'';
+ const file=decodeURIComponent(t.path),dir=file.slice(0,file.lastIndexOf('/')+1);
+ const relative=t.lyricsName?dir+t.lyricsName:file;
+ const full=root?root.replace(/[\\/]$/,'')+'\\'+relative.replaceAll('/','\\'):relative;
+ const label=t.usingEdit?'使用应用内编辑':t.sourceRaw?(native?'使用目录歌词':'使用打包歌词'):'未找到配套歌词';
+ return label+' · '+full
+}
 function readDetails(t){
  if(!t?.audioVersion||t.loaded)return Promise.resolve();
  if(!pendingDetails.has(t.id)){
@@ -18,7 +44,7 @@ function applyDetails(data){
  const t=local.get(data.id);
  if(!t||t.version!==data.version)return;
  t.loaded=true;
- t.raw=diskEdits.get(t.id)?.raw??data.raw;
+ useSourceLyrics(t,data.raw);
  try{
   const values=JSON.parse(data.wave);
   if(Array.isArray(values)&&values.length===720&&values.every(Number.isFinite))t.wave=values
@@ -32,9 +58,7 @@ function diskSong(item){
  const t={...item,artist:'本地音乐',album:'',duration:0,offset:0,raw:''};
  for(const k of ['title','artist','album'])if(typeof meta[k]==='string'&&meta[k].trim())t[k]=meta[k];
  if(Number.isFinite(meta.duration)&&meta.duration>0)t.duration=meta.duration;
- const edit=diskEdits.get(t.id);
- if(edit)for(const key of ['title','artist','offset','raw'])if(edit[key]!=null)t[key]=edit[key];
- return t
+ return applyLocalEdit(t)
 }
 function updateFolder(data){
  const status=$('folderStatus');
@@ -47,16 +71,16 @@ function updateFolder(data){
  const sameQueue=queue.length===tracks.length&&tracks.every((t,i)=>queue[i]===t.id);
  const imports=tracks.filter(t=>t!==demo&&!local.has(t.id));
  const next=new Map();
- if(data.standard&&assets.embedded)for(const item of assets.local)next.set(item.id,{...item,offset:0,...diskEdits.get(item.id)});
+ if(data.standard&&assets.embedded)for(const item of assets.local)next.set(item.id,applyLocalEdit({...item,offset:0}));
  for(const item of data.songs){
   const old=local.get(item.id),song=diskSong(item);
   if(old?.audioVersion===item.audioVersion){
    song.duration=old.duration||song.duration;
-   if(old.version===item.version){
+   if(!requestedRefresh&&old.version===item.version){
     song.raw=old.raw;song.wave=old.wave;song.loaded=old.loaded
    }else pendingDetails.get(item.id)?.finish();
    Object.assign(old,song);
-   if(!song.loaded){old.loaded=false;old.wave=null}
+   if(!song.loaded){old.loaded=false;old.wave=null;old.sourceRaw=undefined;old.usingEdit=false}
    next.set(item.id,old)
   }else next.set(item.id,song)
  }

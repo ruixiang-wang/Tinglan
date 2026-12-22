@@ -225,7 +225,7 @@ function chooseList(id){
 }
 function more(t){
  let p=modal(t.title);p.append(btn('编辑歌曲和歌词','edit',()=>editor(t),'choice',true),btn('添加到歌单','addlist',()=>chooseList(t.id),'choice',true));
- if(local.has(t.id))p.append(el('p','hint','本地文件 · '+decodeURIComponent(t.path)+(t.audioVersion?'。移出所选目录后会自动更新。':'')));
+ if(local.has(t.id))p.append(el('p','hint',t.audioVersion&&!t.loaded?'本地文件 · '+decodeURIComponent(t.path):lyricSourceLabel(t)));
  else if(t!==demo)p.append(btn('从音乐库删除','close',async()=>{
   if(!confirm('删除这首歌的本地副本和字幕？原始文件会保留。'))return;
   try{await storeSong('delete',t.id)}catch(e){$('err').textContent=e.message;return}

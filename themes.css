@@ -112,3 +112,5 @@ body[data-theme=ember] #scene{background:radial-gradient(ellipse at 13% 12%,#8e4
 .closeOption strong,.closeOption small{display:block}
 .closeOption small{margin-top:3px;color:var(--muted);font-size:13px}
 .closeOption:hover,.closeOption:focus-visible{background:color-mix(in srgb,var(--gold) 9%,var(--panel));border-color:var(--gold)}
+#lyricOrigin{overflow-wrap:anywhere;line-height:1.6;margin:0 0 12px;user-select:text}
+#lyricOrigin button{margin:6px 8px 0 0;font-size:13px}

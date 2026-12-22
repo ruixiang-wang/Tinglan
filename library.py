@@ -73,11 +73,14 @@ def local_tracks(root=LOCAL):
             names = [n for n in names if n not in ("track.json", "wave.json")]
             if single:
                 names.extend(["lyrics.json", "karaoke.lrc", "line.lrc", "bilingual.srt"])
+            if single and (folder / "score.txt").is_file():
+                names.insert(0, "lyrics.json")
             for name in names:
                 file = folder / name
                 if file.is_file() and not file.is_symlink():
                     try:
                         item["raw"] = read(file)
+                        item["lyricsName"] = file.name
                         break
                     except (OSError, UnicodeError) as exc:
                         print(f"忽略 {file}: {exc}")

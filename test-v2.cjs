@@ -23,6 +23,19 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('asse
    window.publish=songs=>fromApp({type:'library',path:'Test',songs,images:{},skipped:0,watching:true,standard:true});
    publish([fixture]);`);
   assert(await ev('tracks.length===2&&queue.length===2&&tracks[1].title==="目录测试"'));
+  // Simulate the old editor snapshotting lyrics on metadata-only saves.
+  await ev(`diskEdits.set(fixture.id,{raw:'old',offset:120,title:'标题'});
+   window.deliver=(version,raw)=>fromApp({type:'details',id:fixture.id,version,raw,wave:''});
+   deliver('1','corrected')`);
+  assert(await ev('tracks[1].raw==="corrected" && !tracks[1].usingEdit'));
+  await ev(`diskEdits.set(fixture.id,{raw:'custom',lyricsBase:'corrected',offset:120,title:'标题'});
+   deliver('1','corrected')`);
+  assert(await ev('tracks[1].raw==="custom" && tracks[1].usingEdit'));
+  await ev(`publish([{...fixture,version:'2'}]);deliver('2','new');deliver('1','corrected')`);
+  assert(await ev('tracks[1].raw==="new" && tracks[1].offset===120 && tracks[1].title==="标题"'));
+  await click('#folderRefresh');await ev(`publish([{...fixture,version:'2'}])`);
+  assert(await ev('!tracks[1].loaded'));
+  await ev('diskEdits.delete(fixture.id)');
   await ev('publish([])');assert(await ev('tracks.length===1&&queue.length===1&&track===demo'));
   await click('#now');
   await click('#picture');assert(await ev('!$("modal").open&&$("cover").src===assets.demoCover'));

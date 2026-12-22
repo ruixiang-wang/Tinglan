@@ -217,7 +217,21 @@ function studio(t,files){
  const artEdit=folderTrack(t)?null:coverEditor(t);$('artBox').hidden=!artEdit;$('artInput').onchange=e=>{loadFiles(e.target.files);e.target.value=''};
  let activeLoads=0;
  const error=s=>$('err')&&($('err').textContent=s);
- const draft=()=>mode==='none'?'':mode==='keep'?t.raw:mode==='file'?fileRaw:$('text').value.trim();
+ const fromFolder=local.has(t?.id),source=fromFolder?(t.sourceRaw??t.raw):'';
+ const previous=fromFolder?diskEdits.get(t.id):null;
+ let keepRaw=t?.raw,selectedSource=false;
+ const draft=()=>mode==='none'?'':mode==='keep'?keepRaw:mode==='file'?fileRaw:$('text').value.trim();
+ if(!fresh&&t!==demo){
+  const origin=el('div','hint',lyricSourceLabel(t));origin.id='lyricOrigin';
+  $('modes').before(origin);
+  if(fromFolder&&previous?.raw!=null&&previous.raw!==source){
+   const choose=(label,value)=>btn(label,null,()=>{
+    keepRaw=value;selectedSource=true;switchTo(value?'keep':'none');
+    origin.firstChild.textContent='待保存 · '+label+' '
+   },'minor');
+   origin.append(el('br'),choose('使用目录歌词',source),choose('使用应用内副本',previous.raw))
+  }
+ }
  $('offset').value=t?.offset||0;
  if(t&&t!==demo){$('trackName').value=t.title;$('singer').value=t.artist}
  function simplePreview(raw,name){
@@ -229,7 +243,7 @@ function studio(t,files){
   if(mode==='keep'||mode==='file')wrap.append(btn('编辑',null,()=>{pasted=raw;switchTo('paste')},'minor'));
   $('source').append(wrap)
  }
- const modes={...(t?.raw?{keep:'保留原词'}:{}),none:fresh?'稍后添加':'无歌词',file:'字幕文件',paste:'粘贴歌词'};
+ const modes={...(t?.raw||fromFolder&&(source||previous?.raw)?{keep:'保留原词'}:{}),none:fresh?'稍后添加':'无歌词',file:'字幕文件',paste:'粘贴歌词'};
  function switchTo(next){
   if($('text'))pasted=$('text').value;
   mode=next;error('');$('source').replaceChildren();$('modes').replaceChildren();
@@ -303,7 +317,19 @@ function studio(t,files){
    }
    else{
     const data={id:t?.id||crypto.randomUUID(),title:$('trackName').value.trim()||'未命名',artist:$('singer').value.trim()||'本地音乐',...(local.has(t?.id)?{}:{blob:t?.blob||audioFile,duration}),raw,offset,cover};
-    await persist(data);if(t)Object.assign(t,data);else{tracks.push(data);select(data.id,true,ids());page(false)}
+    if(fromFolder){
+     if(local.get(t.id)!==t||(t.sourceRaw??t.raw)!==source||t.audioVersion&&!t.loaded)
+      throw Error('目录歌词已更改，请重新打开编辑窗口。');
+     // Metadata-only saves must never pin a copy of the directory lyrics.
+     if(!selectedSource&&(mode==='keep'||mode==='none'&&!t.raw)&&previous?.raw!=null){
+      data.raw=previous.raw;data.lyricsBase=previous.lyricsBase
+     }else if(raw===source)delete data.raw;
+     else data.lyricsBase=source;
+     await persist(data);
+     applyLocalEdit(t);useSourceLyrics(t,source)
+    }else{
+     await persist(data);if(t)Object.assign(t,data);else{tracks.push(data);select(data.id,true,ids());page(false)}
+    }
    }
    if(t===track){$('title').textContent=t.title;$('artist').textContent=t.artist;document.title=t.title+' · 听澜';artwork();mount()}
    closePanel();drawLibrary();toast(ls[0]?.approx?'已保存 · 纯文本时间为估算值':t?'已保存':'已加入音乐库')
@@ -325,6 +351,7 @@ function stampHere(input,error){
 }
 async function editor(t){
  await readDetails(t);
+ if(t.audioVersion&&(!t.loaded||local.get(t.id)!==t))return toast('目录正在更新，请稍后重新打开。');
  if(local.has(t.id)&&!t.duration){
   try{t.duration=await new Promise((resolve,reject)=>{
    const a=new Audio();
@@ -346,7 +373,7 @@ async function init(){
    if(item.id==='_art_demo')continue;
    else if(item.id.startsWith('local:')){
     diskEdits.set(item.id,item);const song=local.get(item.id);
-    if(song)Object.assign(song,item)
+    if(song)applyLocalEdit(song)
    }else tracks.push(item)
   }
  }catch{toast('本地数据库不可用，导入功能需要允许浏览器存储')}

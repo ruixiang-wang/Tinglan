@@ -6,7 +6,7 @@ using System.Text;
 
 // Keep disk paths inside the host. Web messages can request sidecars only by indexed song ID.
 public sealed class DiskSong {
- public string id, path, title, metadata, version, audioVersion;
+ public string id, path, title, metadata, version, audioVersion, lyricsName;
  public string[] coverPaths;
  public Dictionary<string,string> covers;
  internal FileInfo lyrics, wave;
@@ -83,7 +83,10 @@ public sealed class MusicLibrary {
       item.wave=get("wave.json");
       if(item.lyrics==null)item.lyrics=Shared.Select(get).FirstOrDefault(f=>f!=null);
      }
-     item.version=Revision(item.lyrics)+":"+Revision(item.wave);
+     // A Tinglan score and lyrics.json form one editable pair.
+     if(single&&get("score.txt")!=null&&get("lyrics.json")!=null)item.lyrics=get("lyrics.json");
+     item.lyricsName=item.lyrics==null?"":item.lyrics.Name;
+     item.version=item.lyricsName+":"+Revision(item.lyrics)+":"+Revision(item.wave);
      Songs.Add(item);ById.Add(item.id,item);
     }
    }
