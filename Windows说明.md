@@ -1,8 +1,10 @@
 # 听澜 2.4.1 · Windows 版
 
-**第一次使用**　已有新版 EXE 可直接双击。只有源码时安装 Python 3.10+，运行一次 `Tinglan.cmd`。以后增删歌曲不用再运行构建脚本。
+**第一次使用**　已有新版 EXE 可直接双击。只有源码时完整解压后双击 `一键生成听澜.cmd`，短暂出现命令行窗口后，中文生成器会自动生成 `dist\Tinglan.exe`。完成后点「启动听澜」。已有 `dist\TinglanBuilder.exe` 也可直接双击生成。更新前请从托盘退出旧版。以后增删歌曲不用再运行构建脚本。
 
 **选择目录**　打开「音乐库 → 选择目录」，选择包含所有歌曲子文件夹的总目录。应用会记住路径，启动时自动扫描，运行中监听变化。网络磁盘等无法监听时会定时刷新，也可以手动点击刷新按钮。默认使用项目的 `media\local`，独立 EXE 会查找同级的 `media\local`。只读曲库，不会修改原文件。
+
+**歌词校对**　用 Edge 或 Chrome 打开根目录的 `LyricsEditor.html`，选择含有 `lyrics.json` 与 `score.txt` 的单曲文件夹，搜索歌词、试听、修改后点「保存到歌曲目录」。工具会同时更新两份文件。详见 [歌词校对步骤](README.md#修正本地歌曲的歌词)。
 
 **歌曲封面**　把 JPG、PNG 或 WebP 与音频放在同一目录。点击大封面轮换同目录图片。多首歌共用目录时按同名匹配。通过「导入音乐」单独保存的副本仍可在编辑面板管理。制作规范见 [AI-AUDIO-SPEC.md](AI-AUDIO-SPEC.md)。
 
@@ -36,9 +38,11 @@ Windows 版的媒体库、设置和 WebView2 缓存保存在当前账户的 `%LO
 | player.js / lyrics.js / icons.js | 音乐库、播放、时间轴和图标 |
 | media / lib | 示例歌曲、波形、逐字字幕和微软 WebView2 SDK 1.0.2903.40 的组件与许可证 |
 | README.md | 原版音频裁剪与校时流程。界面和构建以本说明为准 |
+| 一键生成听澜.cmd / TinglanBuilder.cs / BuilderCore.cs | 启动脚本、中文生成窗口和标准 Windows 应用构建逻辑 |
+| LyricsEditor.html | 离线逐行校对、试听与保存 |
 | build_v2.py | 生成 EXE、独立 HTML 与源码包 |
 
-在项目目录运行 `python build_v2.py`。需要 64 位 Windows、.NET Framework 自带 C# 编译器和 Python 3.10 或以上。图标已包含，仅重新生成图标才需要 Pillow。只生成网页可运行 `python build_v2.py --html`。发布文件位于 `dist`。便携版 EXE 和个人版 HTML 含本地曲目信息与字幕，请勿上传。源码包仅含示例歌曲，公开分发前请检查素材授权。
+上方一键生成器不依赖 Python。需要同时生成网页和源码包时，也可以在项目目录运行 `python build_v2.py`。此命令需要 64 位 Windows、.NET Framework 自带 C# 编译器和 Python 3.10 或以上。图标已包含，仅重新生成图标才需要 Pillow。只生成网页可运行 `python build_v2.py --html`。发布文件位于 `dist`。便携版 EXE 和个人版 HTML 含本地曲目信息与字幕，请勿上传。源码包仅含示例歌曲，公开分发前请检查素材授权。
 
 静音自测可运行 `Start-Process .\dist\Tinglan.exe -ArgumentList '--selftest' -Wait`，会短暂显示浮动字幕，在启动目录的 `test-profile\test.txt` 中记录收起到托盘时的同步情况。自测采用独立数据目录。
 

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob: data:">
+<title>听澜 · 歌词校对</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 0,#d7edff,transparent 58%),linear-gradient(145deg,#f1f9ff,#eaf1fc);color:#183550;font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif;--accent:#1264ad;--edge:#d7e3f0}
+main{max-width:1080px;margin:auto;padding:32px 24px 24px}
+header,.row,.head,.logo,.buttons,.player{display:flex;align-items:center;gap:12px}
+header,.row,.head{justify-content:space-between}
+.logo{font-size:21px;font-weight:700;color:#143858}
+.logo svg{width:38px;color:#1470ba}
+.logo span{font-weight:400;border-left:1px solid #afc7dd;padding-left:14px;font-size:16px}
+button,input{font:inherit;color:inherit}
+button{border:1px solid #c7daec;border-radius:12px;cursor:pointer;background:#ffffffad;padding:9px 16px;font-weight:600;transition:background .14s}
+button:hover{background:#e3f2ff}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.primary:enabled:hover{background:#084e8d}
+button:focus-visible,input:focus-visible{outline:3px solid #3993db70;outline-offset:1px}
+.sheet{background:#ffffffef;border:1px solid white;border-radius:23px;box-shadow:0 20px 60px #235e9412;overflow:hidden;display:grid;grid-template-columns:34% 1fr;margin:20px 0 12px}
+aside{background:#f6fbff;border-right:1px solid var(--edge);display:flex;flex-direction:column;min-width:0}
+.head{padding:22px 22px 14px;align-items:baseline}
+.head b{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small,.muted{color:#526e88;font-size:13px}
+input{padding:11px 13px;border-radius:10px;background:white;width:100%;border:1px solid #cbdbeb;min-width:0}
+#query{display:block;width:calc(100% - 36px);margin:0 18px 12px;font-size:14px}
+#lines{overflow-y:auto;scrollbar-width:thin;height:clamp(340px,53vh,640px);padding:0 10px 14px;flex:1 1 auto;min-height:0;max-height:65vh}
+#lines button{background:transparent;display:flex;align-items:center;gap:12px;border:0;width:100%;padding:13px 11px;font-weight:500;text-align:left}
+#lines button:hover{background:#eef5fc}
+#lines button.active{background:#ddecfe;color:#09559d;font-weight:700}
+#lines button.changed:after{content:"";background:#008270;width:7px;height:7px;border-radius:100%;flex:none}
+#lines button span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+time{color:#517491;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+article{padding:26px 32px;min-width:0}
+.lineNo{font-weight:650;white-space:nowrap}
+.sample{text-align:center;border-radius:16px;padding:24px 14px;background:linear-gradient(135deg,#102e39,#15564e);color:#fff;min-height:142px;display:grid;align-content:center;gap:11px;margin:17px 0 20px}
+#jp{font-size:clamp(21px,2.3vw,31px);line-height:1.6;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;color:#a1ecd4}
+#jp rt{font-size:12px;color:#b9f1de}
+#cn{font-size:15px;color:#e9f4f3;overflow-wrap:anywhere}
+.field{display:block;margin-top:12px;font-weight:600;font-size:14px}
+.field input{margin-top:6px;font-weight:400;font-size:16px}
+.readings{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.readings label{display:flex;flex-direction:column;align-items:center;font-weight:600}
+.readings input{padding:6px 3px;text-align:center;max-width:135px;font-size:14px;font-weight:400}
+.readings input:invalid{border-color:#b34322}
+details{margin:15px 0}
+summary{color:var(--accent);cursor:pointer;font-weight:600;font-size:14px}
+.buttons{justify-content:flex-end;flex-wrap:wrap}
+#listen{border-radius:30px;padding:6px 13px;color:var(--accent);font-size:14px}
+#undo{border:0;color:#45637e;margin-right:auto;padding-inline:0}
+#tip{color:#516d85;margin:10px 0;font-size:13px}
+#tip.err,#status.err{color:#b53d25}
+#status{color:#165c73;overflow-wrap:anywhere;min-height:24px;font-size:14px}
+footer{font-size:13px;color:#516981;line-height:1.8}
+#welcome{background:#ffffffed;border-radius:24px;padding:clamp(24px,7vw,80px) 6%;text-align:center;margin-top:24px;box-shadow:0 20px 60px #235e9412}
+#welcome h1{margin:0;font-size:clamp(22px,3vw,30px)}
+#welcome p{margin:12px auto 26px;color:#476785}
+#welcome small{display:block;margin:14px 0 0}
+#counter{white-space:nowrap}
+.savebar{margin-top:16px;padding-top:16px;border-top:1px solid var(--edge)}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:15px 10px}
+.sheet{grid-template-columns:1fr}
+aside{border-right:0;border-bottom:1px solid var(--edge)}
+#lines{height:128px;flex:none}
+#lines button{padding:7px 13px}
+.head{padding:12px 20px 7px}
+article{padding:18px}
+.logo{font-size:17px;gap:7px}
+.logo span{padding-left:7px;font-size:14px}
+.logo svg{width:25px}
+.player,.buttons,.row{gap:7px;flex-wrap:wrap}
+button{font-size:14px;padding:8px 11px}
+.sample{min-height:100px}
+.readings input{font-size:16px}
+}
+</style></head>
+<body><main>
+<header><div class="logo"><svg viewBox="0 0 46 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.6"><path d="M3 19v5m6-10v14m6-21v22m6-17v23m6-19v15m6-20v15m6-11v6"/></svg>听澜<span>歌词校对</span></div><button hidden id="open" class="primary">更换歌曲文件夹</button><input hidden id="files" type="file" webkitdirectory multiple></header>
+<section id="welcome">
+<h1>边听边校对，保留整句时间</h1>
+<p>选择一首歌的文件夹，里面应有 lyrics.json 和 score.txt。<br>搜索要修改的那句，试听后编辑原文、译文或读音。</p>
+<button class="primary" id="start">打开单曲文件夹</button>
+<small>文件只在本机处理，点击保存并确认后才会写入。</small>
+</section>
+<section class="sheet" hidden>
+<aside><div class="head"><b id="song"></b><small id="counter"></small></div>
+<input id="query" type="search" placeholder="搜索歌词或译文" aria-label="搜索歌词或译文"><div id="lines"></div></aside>
+<article>
+<div class="row"><div class="player"><span class="lineNo" id="lineNo"></span><time id="range"></time></div><button id="listen">▶ 试听本句</button></div>
+<div class="sample"><div id="jp" lang="ja"></div><div id="cn"></div></div>
+<label class="field">原文<input id="text" autocomplete="off" spellcheck="false" maxlength="300"></label>
+<label class="field">中文译文<input id="zh" autocomplete="off" maxlength="500"></label>
+<details id="readBox"><summary>逐字读音</summary><div id="kana" class="readings"></div><small>每格对应一个字。新加的汉字需要填写实际唱出的读音。</small></details>
+<p id="tip"></p>
+<div class="buttons"><button id="undo">还原本句</button><button id="apply">应用本句</button></div>
+<div class="buttons savebar"><button id="zip">下载字幕包</button><button id="save" class="primary">保存到歌曲目录</button></div>
+</article></section>
+<div id="status" role="status"></div>
+<footer>用电脑上的 Edge 或 Chrome 打开，选择只含一首歌的文件夹。直接保存会同步更新 lyrics.json 和 score.txt，音乐、封面和其他文件保持原样。也可下载字幕包，解压到歌曲文件夹并替换这两个文件。所有操作均在本机完成。</footer>
+<audio id="audio"></audio></main>
+<script>
+const $=id=>document.getElementById(id),chars=s=>[...s].filter(c=>!(/\s/u.test(c))),hira=c=>/[ァ-ヶ]/u.test(c)?String.fromCodePoint(c.codePointAt(0)-96):c;
+const encode=s=>new TextEncoder().encode(s), must=(ok,msg)=>{if(!ok)throw Error(msg)};
+const read=w=>w.kana.map(n=>n.text).join('');
+let original,lines,baseScore,folder,rawFiles,offset=0,selected=0,changed=new Set(),dirty=false,editing=new Map(),musicURL,stopAt=0,working=false;
+const audio=$('audio'),fmt=t=>String(Math.floor(t/60000)).padStart(2,'0')+':'+(t/1000%60).toFixed(2).padStart(5,'0');
+function info(msg,err=false){$('status').textContent=msg;$('status').classList.toggle('err',err)}
+function scoreLine(l,shift){
+ const times=l.words.flatMap(w=>w.kana.map(n=>n.start)).concat(l.end).map(t=>(t+shift)/10);
+ must(times.every(Number.isInteger),'时间精度不匹配，未保存。');
+ return [l.text,l.words.map(read).join(' '),times.join(' '),l.zh].join('|')
+}
+function verify(doc,score){
+ must(doc.unit==='ms'&&Array.isArray(doc.lines)&&doc.lines.length,'仅支持听澜逐字字幕。');
+ const rows=score.split(/\r?\n/).filter(s=>s.trim()&&!s.startsWith('#'));
+ must(rows.length===doc.lines.length,'母稿与字幕行数不符，请核对歌曲目录。');
+ must(rows.every(r=>r.split('|').length===4),'母稿每行应包含原文、读音、时间和译文。');
+ const shift=Number(rows[0].split('|')[2].split(' ')[0])*10-doc.lines[0].start;
+ must(Number.isInteger(shift)&&(!score.includes('# timebase=trimmed')||shift===0),'时间基准不一致。');
+ doc.lines.forEach((l,i)=>{
+  must(Number.isInteger(l.start)&&l.start>=0&&(!i||l.start>=doc.lines[i-1].end),'行时间无效或重叠。');
+  must(Array.isArray(l.words)&&l.words.length&&l.words.every(w=>Array.isArray(w.kana)&&w.kana.length),'缺少逐字读音。');
+  let t=l.start;
+  for(const w of l.words){
+   must(w.start===t,'字时间不连续。');
+   for(const n of w.kana){must(n.start===t&&n.end>t&&[...n.text].length===1,'读音时间不连续。');t=n.end}
+   must(w.end===t,'字尾时间不一致。')
+  }
+  must(l.end===t&&l.words.map(w=>w.text).join('')===chars(l.text).join('')&&scoreLine(l,shift)===rows[i],'第 '+(i+1)+' 行母稿与字幕不一致，已停止以保护原文件。')
+ });
+ return shift
+}
+function install(doc,score,name,handle,raw,media){
+ const shift=verify(doc,score);
+ stop();if(musicURL)URL.revokeObjectURL(musicURL);
+ musicURL=media?URL.createObjectURL(media):null;
+ if(media)audio.src=musicURL;else audio.removeAttribute('src');
+ $('listen').disabled=!media;$('listen').title=media?'播放本句及前后少量片段':'选择有音频的歌曲文件夹后可试听';
+ original=doc;lines=doc.lines.slice();baseScore=score;offset=shift;folder=handle;rawFiles=raw;
+ selected=0;
+ $('welcome').hidden=true;$('open').hidden=false;document.querySelector('.sheet').hidden=false;
+ changed.clear();dirty=false;$('query').value='';$('song').textContent=name;
+ $('save').hidden=!folder;
+ show();info('已读取 '+name+' · '+lines.length+' 行')
+}
+function renderList(){
+ const q=$('query').value.trim().toLowerCase();const list=$('lines');list.replaceChildren();let count=0;
+ lines.forEach((l,i)=>{
+  if(![l.text,l.zh,l.words.map(read).join('')].join(' ').toLowerCase().includes(q))return;
+  const b=document.createElement('button'),t=document.createElement('time'),txt=document.createElement('span');
+  t.textContent=fmt(l.start);txt.textContent=l.text;b.title=l.text;b.append(t,txt);
+  b.classList.toggle('active',i===selected);b.classList.toggle('changed',changed.has(i));
+  b.onclick=()=>{if(i===selected||!commit())return;stop();selected=i;show()};list.append(b);count++
+ });
+ $('counter').textContent=count+' / '+lines.length+' 行';
+ if(!count)list.textContent='没有匹配的歌词';
+}
+function draw(l){
+ const jp=$('jp');jp.replaceChildren();let j=0;
+ for(const c of l.text){
+  if(/\s/u.test(c)){jp.append(c);continue}
+  const w=l.words[j++];
+  if(/^[a-z']$/i.test(c)&&read(w)===c){jp.append(c);continue}
+  const ruby=document.createElement('ruby'),rt=document.createElement('rt');rt.textContent=w?read(w):'';ruby.append(c,rt);jp.append(ruby)
+ }
+ $('cn').textContent=l.zh
+}
+function show(){
+ const l=lines[selected];
+ $('text').value=l.text;$('zh').value=l.zh;$('lineNo').textContent='第 '+(selected+1)+' 行';
+ $('range').textContent=fmt(l.start)+' – '+fmt(l.end);
+ editing.clear();dirty=false;$('readBox').open=false;
+ renderList();const active=$('lines').querySelector('.active');
+ if(active)$('lines').scrollTop=active.offsetTop-$('lines').firstChild.offsetTop-$('lines').clientHeight/2+20;
+ inputs();preview()
+}
+function edges(a,b,equal){
+ let p=0,s=0;
+ while(p<a.length&&p<b.length&&equal(a[p],b[p]))p++;
+ while(s<a.length-p&&s<b.length-p&&equal(a[a.length-1-s],b[b.length-1-s]))s++;
+ return [p,s]
+}
+function inputs(){
+ const old=lines[selected].words,cs=chars($('text').value),[p,s]=edges(old,cs,(w,c)=>w.text===c);
+ const box=$('kana');box.replaceChildren();
+ cs.forEach((c,i)=>{
+  const ref=i<p?old[i]:i>=cs.length-s?old[i+old.length-cs.length]:null;
+  const value=editing.get(i+'|'+c)??(ref?read(ref):/\p{Script=Han}/u.test(c)?'':hira(c));
+  const label=document.createElement('label'),input=document.createElement('input');label.append(c,input);input.value=value;
+  input.required=true;input.maxLength=16;input.setAttribute('aria-label',c+' 的读音');
+  input.style.width=Math.max(40,Math.min(133,22+[...value].length*15))+'px';
+  input.oninput=()=>{editing.set(i+'|'+c,input.value);dirty=true;preview()};box.append(label)
+ })
+}
+function draft(){
+ const l=lines[selected],text=$('text').value,zh=$('zh').value,cs=chars(text);
+ must(cs.length>0&&!text.startsWith('#')&&!text.includes('|')&&!zh.includes('|'),'原文不能为空或以 # 开头，歌词和译文不能含半角竖线。');
+ const ks=[...$('kana').querySelectorAll('input')].map(input=>input.value.trim());
+ must(ks.length===cs.length&&ks.every(k=>k&&!/[|\s]/u.test(k)),'请展开「逐字读音」，补齐读音，每格内不要加空格。');
+ const old=l.words,items=cs.map((text,i)=>({text,k:ks[i]}));
+ let [p,s]=edges(old,items,(w,v)=>w.text===v.text&&read(w)===v.k);
+ if(p===items.length&&p===old.length)return {...l,text,zh};
+ // Keep matching syllables before and after the correction at their exact times.
+ // An insertion or deletion needs one adjacent anchor to supply a time span.
+ if(p+s===old.length||p+s===items.length){if(p)p--;else s--}
+ const middle=items.slice(p,items.length-s),src=old.slice(p,old.length-s);
+ const begin=src[0].start,end=src[src.length-1].end,count=middle.reduce((n,x)=>n+[...x.k].length,0);
+ must((end-begin)/10>=count,'这段时间太短，容不下这么多读音。');
+ const prev=src.flatMap(w=>w.kana.map(n=>n.start)).concat(end);
+ const ts=prev.length===count+1?prev:Array.from({length:count+1},(_,j)=>begin+10*Math.round((end-begin)*j/count/10));
+ let j=0;
+ const words=middle.map(x=>{
+  const kana=[...x.k].map(text=>({text,start:ts[j],end:ts[++j]}));
+  return {text:x.text,start:kana[0].start,end:kana.at(-1).end,kana}
+ });
+ return {...l,text,zh,words:[...old.slice(0,p),...words,...old.slice(old.length-s)]}
+}
+function preview(){
+ try{
+  draw(draft());$('tip').className='';$('tip').textContent='整句起止时间已锁定。字数变化时，修改片段内的高亮时间会自动估算。'
+ }catch(e){$('tip').className='err';$('tip').textContent=e.message}
+}
+function commit(){
+ if(!dirty)return true;
+ try{
+  const l=draft();lines[selected]=l;
+  if(JSON.stringify(l)===JSON.stringify(original.lines[selected]))changed.delete(selected);else changed.add(selected);
+  dirty=false;renderList();info('已暂存 '+changed.size+' 行。保存到目录或下载字幕包后生效。');return true
+ }catch(e){$('readBox').open=true;info(e.message,true);return false}
+}
+function stop(){audio.pause();$('listen').textContent='▶ 试听本句'}
+$('listen').onclick=async()=>{
+ if(!audio.paused)return stop();
+ const l=lines[selected];stopAt=l.end/1000+.28;audio.currentTime=Math.max(0,l.start/1000-.2);
+ try{await audio.play();$('listen').textContent='Ⅱ 暂停'}catch{info('无法播放，请检查目录中的音频。',true)}
+};
+audio.ontimeupdate=()=>{if(audio.currentTime>=stopAt)stop()};
+audio.onended=stop;
+$('text').oninput=()=>{dirty=true;inputs();preview()};
+$('zh').oninput=()=>{dirty=true;preview()};
+$('apply').onclick=()=>{if(commit())show()};
+$('undo').onclick=()=>{lines[selected]=original.lines[selected];changed.delete(selected);show();info('已还原本句，其他行保持不变。')};
+$('query').oninput=renderList;
+$('start').onclick=()=>$('open').click();
+const filenames=['lyrics.json','score.txt'];
+async function openSong(files,handle){
+ const raw={};
+ for(const name of filenames){must(files.has(name),'请直接选择含有 lyrics.json 和 score.txt 的单曲目录。');raw[name]=await files.get(name).text()}
+ const media=[...files.values()].filter(f=>/\.(mp3|m4a|wav|aac|flac|ogg|opus|webm|weba)$/i.test(f.name));
+ must(media.length<=1,'请直接选择只有一首歌的文件夹。');
+ const name=media[0]?.name.replace(/\.[^.]+$/,'')||handle?.name||'本地歌曲';
+ install(JSON.parse(raw['lyrics.json']),raw['score.txt'],name,handle,raw,media[0])
+}
+$('open').onclick=async()=>{
+ if(working)return;
+ if((dirty||changed.size)&&!confirm('当前修改还未保存。要放弃并打开另一首歌吗？'))return;
+ if(!window.showDirectoryPicker||!window.isSecureContext){$('files').click();return}
+ try{
+  const handle=await showDirectoryPicker({mode:'read'}),files=new Map();
+  for await(const [name,h] of handle.entries())if(h.kind==='file')files.set(name,await h.getFile());
+  await openSong(files,handle)
+ }catch(e){if(e.name==='SecurityError'){ $('files').click();return }if(e.name!=='AbortError')info(e.message||'请选择歌曲目录。',true)}
+};
+$('files').onchange=async e=>{
+ try{
+  const files=new Map([...e.target.files].filter(f=>f.webkitRelativePath.split('/').length===2).map(f=>[f.name,f]));
+  await openSong(files,null)
+ }catch(err){info(err.message,true)}
+ e.target.value=''
+};
+function build(){
+ const doc={...original,lines},rows=baseScore.split(/\r?\n/);let i=0;
+ const score=rows.map(row=>{
+  if(!row.trim()||row.startsWith('#'))return row;
+  const idx=i++;return changed.has(idx)?scoreLine(lines[idx],offset):row
+ }).join(baseScore.includes('\r\n')?'\r\n':'\n');
+ verify(doc,score);
+ return {'score.txt':score,'lyrics.json':JSON.stringify(doc,null,2)}
+}
+const crcTable=Array.from({length:256},(_,n)=>{for(let j=0;j<8;j++)n=n&1?(n>>>1)^0xedb88320:n>>>1;return n});
+function crc(data){let r=-1;for(const b of data)r=(r>>>8)^crcTable[(r^b)&255];return (r^-1)>>>0}
+const le=(n,size=4)=>Array.from({length:size},(_,i)=>n>>>(8*i)&255);
+function makeZip(files){
+ let start=0,size=0,parts=[],central=[];
+ for(const file of filenames){
+  const name=encode(file),bytes=encode(files[file]);
+  const common=[20,0,0,8,0,0,0,0,33,0,...le(crc(bytes)),...le(bytes.length),...le(bytes.length),...le(name.length,2),0,0];
+  const head=new Uint8Array([80,75,3,4,...common,...name]);
+  const entry=new Uint8Array([80,75,1,2,20,0,...common,...Array(10).fill(0),...le(start),...name]);
+  parts.push(head,bytes);central.push(entry);start+=head.length+bytes.length;size+=entry.length
+ }
+ return new Blob([...parts,...central,new Uint8Array([80,75,5,6,0,0,0,0,2,0,2,0,...le(size),...le(start),0,0])],{type:'application/zip'})
+}
+$('zip').onclick=()=>{
+ if(!commit())return;
+ try{
+  const a=document.createElement('a');a.href=URL.createObjectURL(makeZip(build()));a.download=$('song').textContent+'-听澜字幕.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  info('已生成字幕包。解压到这首歌的文件夹，替换 lyrics.json 和 score.txt 即可。')
+ }catch(e){info(e.message,true)}
+};
+async function write(h,content){
+ const dest=await h.createWritable();
+ try{await dest.write(content);await dest.close()}catch(e){await dest.abort().catch(()=>{});throw e}
+}
+$('save').onclick=async()=>{
+ if(working||!folder||!commit())return;
+ if(!changed.size){info('还没有需要保存的修改。');return}
+ if(!confirm('将更新「'+folder.name+'」中的 '+changed.size+' 行，写入 lyrics.json 和 score.txt。确定保存吗？'))return;
+ working=true;document.querySelector('main').inert=true;stop();
+ try{
+  const files=build(),handles={};
+  must(await folder.requestPermission({mode:'readwrite'})==='granted','没有写入权限，可选择下载字幕包。');
+  for(const name of filenames){
+   handles[name]=await folder.getFileHandle(name);
+   must(await (await handles[name].getFile()).text()===rawFiles[name],'目录中的文件已被修改，请重新打开歌曲，避免覆盖外部修改。')
+  }
+  await write(handles['score.txt'],files['score.txt']);
+  try{await write(handles['lyrics.json'],files['lyrics.json'])}
+  catch(e){
+   try{await write(handles['score.txt'],rawFiles['score.txt'])}
+   catch{throw Error('写入失败且回滚未完成，请下载字幕包恢复两份文件。')}
+   throw e
+  }
+  rawFiles=files;baseScore=files['score.txt'];original=JSON.parse(files['lyrics.json']);lines=original.lines.slice();changed.clear();show();
+  info('保存成功。听澜会自动读取新字幕，必要时在音乐库点刷新。')
+ }catch(e){info(e.message,true)}
+ finally{working=false;document.querySelector('main').inert=false}
+};
+window.addEventListener('beforeunload',e=>{if(working||dirty||changed.size){e.preventDefault();e.returnValue=''}});
+</script></body></html>

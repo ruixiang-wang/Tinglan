@@ -74,7 +74,7 @@ for name in ['Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.
 cmd.append('/resource:lib/LICENSE.txt,LICENSE.txt')
 subprocess.run(cmd+['Desktop.cs','MusicLibrary.cs'],check=True)
 with zipfile.ZipFile(out/'Tinglan-V2-source.zip','w',zipfile.ZIP_DEFLATED) as z:
- for name in ['index.html','style.css','themes.css',*scripts,'Desktop.cs','MusicLibrary.cs','desktop.manifest','Tinglan.ico','prepare.py','build_v2.py','library.py','Tinglan.cmd','test_library.py','README.md','voice_guide.py','Windows说明.md','test-v2.cjs','AI-AUDIO-SPEC.md','validate_media.py','.gitignore','.gitattributes']:
+ for name in ['index.html','style.css','themes.css',*scripts,'Desktop.cs','MusicLibrary.cs','desktop.manifest','Tinglan.ico','prepare.py','build_v2.py','library.py','Tinglan.cmd','一键生成听澜.cmd','BuilderCore.cs','TinglanBuilder.cs','LyricsEditor.html','test_library.py','README.md','voice_guide.py','Windows说明.md','test-v2.cjs','test-editor.cjs','AI-AUDIO-SPEC.md','validate_media.py','.gitignore','.gitattributes']:
   if Path(name).exists():z.write(name,name)
  z.writestr('media/local/.gitkeep', b'')
  for name in ['harbor.jpg','track.json','めぐる季節.mp3','lyrics.json','wave.json','score.txt']:
